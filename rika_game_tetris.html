@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>元素テトリス - 理科ゲーム</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght=700;900&display=swap');
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: #0b0c10; color: #ffffff;
+            font-family: 'Noto Sans JP', sans-serif;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            min-height: 100vh; overflow: hidden; user-select: none;
+        }
+
+        .game-container {
+            position: relative; width: 100%; max-width: 480px; height: 100vh; max-height: 720px;
+            background-color: #111217; border: 4px solid #03dac6;
+            box-shadow: 0 0 30px rgba(3, 218, 198, 0.3); display: flex; flex-direction: column;
+        }
+
+        /* 上部ナビゲーション */
+        .top-nav {
+            background: #16171e; padding: 10px; border-bottom: 3px solid #03dac6;
+            display: flex; justify-content: space-between; align-items: center; z-index: 10;
+        }
+        .exit-btn {
+            background: #20222b; border: 2px solid #3f4257; color: white;
+            padding: 4px 12px; font-size: 12px; font-weight: bold; border-radius: 4px;
+            text-decoration: none; cursor: pointer;
+        }
+        .exit-btn:hover { border-color: #03dac6; color: #03dac6; }
+        .title { font-size: 14px; font-weight: 900; color: #03dac6; }
+
+        /* プレイエリア全体 */
+        .main-area {
+            flex: 1; display: flex; padding: 10px; gap: 10px; justify-content: center; align-items: center;
+        }
+
+        /* 盤面 */
+        #tetris-canvas {
+            background: #000; border: 2px solid #2a2b36; border-radius: 4px;
+        }
+
+        /* サイドパネル */
+        .side-panel {
+            display: flex; flex-direction: column; gap: 8px; width: 155px; font-size: 11px;
+        }
+        .info-box {
+            background: #16171e; border: 1px solid #3f4257; padding: 8px; border-radius: 6px;
+        }
+        .info-box h4 { color: #03dac6; font-size: 11px; margin-bottom: 4px; }
+        .recipe-list { list-style: none; padding: 0; line-height: 1.4; }
+        .recipe-list li { font-size: 9px; color: #aaa; margin-bottom: 2px; }
+
+        /* 操作キーボード */
+        .controls {
+            padding: 10px; background: #16171e; border-top: 2px solid #2a2b36;
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%;
+        }
+        .ctrl-btn {
+            background: #20222b; border: 1px solid #3f4257; color: white;
+            padding: 12px 6px; font-weight: bold; font-size: 14px; border-radius: 6px;
+            cursor: pointer; text-align: center;
+        }
+        .ctrl-btn:active { background: #03dac6; color: #111217; }
+        .ctrl-rotate { border-color: #ff007f; color: #ff007f; }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <div class="top-nav">
+            <a href="index.html" class="exit-btn">🚪 もどる</a>
+            <div class="title">🧪 元素テトリス (β)</div>
+            <div style="font-size: 11px;">
+                <span style="color:#ff007f; font-weight:900;">LV.<span id="level">1</span></span> | 
+                SCORE: <span id="score">0</span>
+            </div>
+        </div>
+
+        <div class="main-area">
+            <canvas id="tetris-canvas" width="200" height="400"></canvas>
+
+            <div class="side-panel">
+                <div class="info-box">
+                    <h4>NEXT BLOCK</h4>
+                    <div id="next-element" style="font-size: 20px; text-align: center; font-weight: bold; color: #ff007f;">H</div>
+                </div>
+
+                <div class="info-box">
+                    <h4>🧪 特殊化学反応</h4>
+                    <ul class="recipe-list">
+                        <li>・<b>Cの4方向にH</b> ➔ メタン広域爆発💣</li>
+                        <li>・<b>Nの3方向にH</b> ➔ アンモニア(毒ドロップ化☣️)</li>
+                        <li>・<b>Na-Cl</b> / <b>Na-OH</b> / <b>H-O-H</b></li>
+                        <li>・<b>H-Cl</b> / <b>O-C-O</b> / 各気体</li>
+                    </ul>
+                </div>
+
+                <div class="info-box" style="color: #9c27b0; font-size: 8.5px;">
+                    ※毒ドロップは5ターンの間、毎ターン周囲を自動侵食・消去！
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="ctrl-btn" onclick="moveLeft()">◀</button>
+            <button class="ctrl-btn ctrl-rotate" onclick="rotateBlock()">🔄 回転</button>
+            <button class="ctrl-btn" onclick="dropFast()">▼</button>
+            <button class="ctrl-btn" onclick="moveRight()">▶</button>
+        </div>
+    </div>
+
+    <script>
+        window.addEventListener('DOMContentLoaded', () => {
+            const canvas = document.getElementById('tetris-canvas');
+            const ctx = canvas.getContext('2d');
+
+            const COLS = 10;
+            const ROWS = 20;
+            const BLOCK_SIZE = 20;
+
+            const ELEM_H  = { symbol: 'H', color: '#ff007f', bg: '#3a001e' };
+            const ELEM_O  = { symbol: 'O', color: '#2196f3', bg: '#002548' };
+            const ELEM_C  = { symbol: 'C', color: '#9e9e9e', bg: '#2b2b2b' };
+            const ELEM_NA = { symbol: 'Na', color: '#ff9800', bg: '#3d2400' };
+            const ELEM_CL = { symbol: 'Cl', color: '#4caf50', bg: '#0b330e' };
+            const ELEM_N  = { symbol: 'N', color: '#9c27b0', bg: '#280033' };
+            const ELEM_TRASH = { symbol: '💀', color: '#ff0000', bg: '#1a0000', isTrash: true };
+
+            const BLOCK_OH = [
+                { relX: 0, relY: 0, elem: ELEM_O },
+                { relX: 1, relY: 0, elem: ELEM_H }
+            ];
+
+            let grid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+            let score = 0;
+            let level = 1;
+            let current = null;
+            let nextData = null;
+            let isLocking = false;
+            let dropCounter = 0;
+
+            function getRandomBlockData() {
+                let rand = Math.random();
+                if (rand < 0.35) return [{ relX: 0, relY: 0, elem: ELEM_H }];
+                else if (rand < 0.47) return [{ relX: 0, relY: 0, elem: ELEM_O }];
+                else if (rand < 0.57) return [{ relX: 0, relY: 0, elem: ELEM_C }];
+                else if (rand < 0.67) return [{ relX: 0, relY: 0, elem: ELEM_NA }];
+                else if (rand < 0.77) return [{ relX: 0, relY: 0, elem: ELEM_CL }];
+                else if (rand < 0.87) return [{ relX: 0, relY: 0, elem: ELEM_N }];
+                else return BLOCK_OH;
+            }
+
+            function createTrashBlockData(lv) {
+                let blocks = [];
+                if (lv === 1) blocks.push({ relX: 0, relY: 0, elem: ELEM_TRASH });
+                else if (lv === 2) {
+                    blocks.push({ relX: 0, relY: 0, elem: ELEM_TRASH });
+                    blocks.push({ relX: 0, relY: 1, elem: ELEM_TRASH });
+                } else {
+                    let size = 2; 
+                    if (lv === 4) size = 4; 
+                    if (lv >= 5) size = 5;  
+
+                    for (let y = 0; y < size; y++) {
+                        for (let x = 0; x < size; x++) {
+                            blocks.push({ relX: x, relY: y, elem: ELEM_TRASH });
+                        }
+                    }
+                }
+                return blocks;
+            }
+
+            function spawnBlock() {
+                if (!nextData) nextData = getRandomBlockData();
+
+                dropCounter++;
+                let activeData = nextData;
+                
+                let trashInterval = 5;
+                if (level === 2) trashInterval = 7;
+                if (level === 3) trashInterval = 9;
+                if (level === 4) trashInterval = 12;
+                if (level >= 5) trashInterval = 15;
+
+                if (dropCounter % trashInterval === 0) {
+                    activeData = createTrashBlockData(level);
+                }
+
+                current = {
+                    blocks: activeData.map(b => ({ ...b })),
+                    x: Math.floor(COLS / 2) - 1,
+                    y: 0
+                };
+
+                nextData = getRandomBlockData();
+
+                const nextEl = document.getElementById('next-element');
+                if (nextEl) {
+                    if (nextData.length === 2) {
+                        nextEl.innerText = "O-H";
+                        nextEl.style.color = "#e91e63";
+                    } else {
+                        nextEl.innerText = nextData[0].elem.symbol;
+                        nextEl.style.color = nextData[0].elem.color;
+                    }
+                }
+
+                if (!canMove(current.x, current.y, current.blocks)) {
+                    alert(`ゲームオーバー！ FINAL SCORE: ${score} (LV.${level})`);
+                    grid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+                    score = 0;
+                    level = 1;
+                    dropCounter = 0;
+                    document.getElementById('score').innerText = score;
+                    document.getElementById('level').innerText = level;
+                }
+            }
+
+            function drawBlock(x, y, elem) {
+                if (!elem) return;
+
+                if (elem.isFlashing) {
+                    ctx.fillStyle = elem.isExplosion ? "#ff007f" : "#fff700";
+                    ctx.fillRect(x * BLOCK_SIZE + 1, y * BLOCK_SIZE + 1, BLOCK_SIZE - 2, BLOCK_SIZE - 2);
+                    ctx.strokeStyle = "#ffffff";
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(x * BLOCK_SIZE, y * BLOCK_SIZE, BLOCK_SIZE, BLOCK_SIZE);
+                    
+                    ctx.fillStyle = "#000000";
+                    ctx.font = "bold 11px sans-serif";
+                    ctx.textAlign = "center";
+                    ctx.textBaseline = "middle";
+                    ctx.fillText(elem.isExplosion ? "💥" : elem.symbol, x * BLOCK_SIZE + BLOCK_SIZE / 2, y * BLOCK_SIZE + BLOCK_SIZE / 2);
+                    return;
+                }
+
+                ctx.fillStyle = elem.bg;
+                ctx.fillRect(x * BLOCK_SIZE + 1, y * BLOCK_SIZE + 1, BLOCK_SIZE - 2, BLOCK_SIZE - 2);
+                ctx.strokeStyle = elem.color;
+                ctx.lineWidth = 2;
+                ctx.strokeRect(x * BLOCK_SIZE + 2, y * BLOCK_SIZE + 2, BLOCK_SIZE - 4, BLOCK_SIZE - 4);
+
+                ctx.fillStyle = "#ffffff";
+                ctx.font = elem.symbol.length > 1 ? "bold 9px sans-serif" : "bold 10px sans-serif";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText(elem.symbol, x * BLOCK_SIZE + BLOCK_SIZE / 2, y * BLOCK_SIZE + BLOCK_SIZE / 2);
+            }
+
+            function draw() {
+                ctx.fillStyle = '#0d0e12';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                ctx.strokeStyle = '#1e2029';
+                ctx.lineWidth = 1;
+                for (let r = 0; r < ROWS; r++) {
+                    for (let c = 0; c < COLS; c++) {
+                        ctx.strokeRect(c * BLOCK_SIZE, r * BLOCK_SIZE, BLOCK_SIZE, BLOCK_SIZE);
+                    }
+                }
+
+                for (let r = 0; r < ROWS; r++) {
+                    for (let c = 0; c < COLS; c++) {
+                        if (grid[r][c] !== 0) {
+                            drawBlock(c, r, grid[r][c]);
+                        }
+                    }
+                }
+
+                if (current) {
+                    current.blocks.forEach(b => {
+                        drawBlock(current.x + b.relX, current.y + b.relY, b.elem);
+                    });
+                }
+            }
+
+            function canMove(nx, ny, blocks) {
+                return blocks.every(b => {
+                    let targetX = nx + b.relX;
+                    let targetY = ny + b.relY;
+                    if (targetX < 0 || targetX >= COLS || targetY >= ROWS) return false;
+                    if (targetY >= 0 && grid[targetY][targetX] !== 0) return false;
+                    return true;
+                });
+            }
+
+            window.moveLeft = function() {
+                if (!isLocking && current && canMove(current.x - 1, current.y, current.blocks)) {
+                    current.x--;
+                    draw();
+                }
+            };
+
+            window.moveRight = function() {
+                if (!isLocking && current && canMove(current.x + 1, current.y, current.blocks)) {
+                    current.x++;
+                    draw();
+                }
+            };
+
+            window.rotateBlock = function() {
+                if (isLocking || !current || current.blocks.length <= 1) return;
+                let rotatedBlocks = current.blocks.map(b => ({
+                    relX: -b.relY,
+                    relY: b.relX,
+                    elem: b.elem
+                }));
+
+                if (canMove(current.x, current.y, rotatedBlocks)) current.blocks = rotatedBlocks;
+                else if (canMove(current.x - 1, current.y, rotatedBlocks)) { current.x--; current.blocks = rotatedBlocks; }
+                else if (canMove(current.x + 1, current.y, rotatedBlocks)) { current.x++; current.blocks = rotatedBlocks; }
+                draw();
+            };
+
+            window.dropFast = function() {
+                if (isLocking || !current) return;
+                let dropInterval = setInterval(() => {
+                    if (canMove(current.x, current.y + 1, current.blocks)) {
+                        current.y++;
+                        draw();
+                    } else {
+                        clearInterval(dropInterval);
+                        step();
+                    }
+                }, 15);
+            };
+
+            function step() {
+                if (!current || isLocking) return;
+
+                if (canMove(current.x, current.y + 1, current.blocks)) {
+                    current.y++;
+                    draw();
+                } else {
+                    current.blocks.forEach(b => {
+                        let gy = current.y + b.relY;
+                        let gx = current.x + b.relX;
+                        if (gy >= 0 && gy < ROWS && gx >= 0 && gx < COLS) {
+                            grid[gy][gx] = { ...b.elem };
+                        }
+                    });
+                    current = null;
+
+                    triggerPoisonEffects();
+                    checkReactions();
+                }
+            }
+
+            function hasTrashInGrid() {
+                for (let r = 0; r < ROWS; r++) {
+                    for (let c = 0; c < COLS; c++) {
+                        if (grid[r][c] && grid[r][c].isTrash) return true;
+                    }
+                }
+                return false;
+            }
+
+            function isGridAllClear() {
+                for (let r = 0; r < ROWS; r++) {
+                    for (let c = 0; c < COLS; c++) {
+                        if (grid[r][c] !== 0) return false;
+                    }
+                }
+                return true;
+            }
+
+            // ☣️ 毒ドロップの毎ターン自動浸食ロジック
+            function triggerPoisonEffects() {
+                let poisonCoords = [];
+                for (let r = 0; r < ROWS; r++) {
+                    for (let c = 0; c < COLS; c++) {
+                        if (grid[r][c] && grid[r][c].isPoison) {
+                            poisonCoords.push({r, c});
+                        }
+                    }
+                }
+
+                poisonCoords.forEach(pos => {
+                    let r = pos.r; let c = pos.c;
+                    let pElem = grid[r][c];
+
+                    const neighbors = [{r: r-1, c}, {r: r+1, c}, {r, c: c-1}, {r, c: c+1}];
+                    neighbors.forEach(n => {
+                        if (n.r >= 0 && n.r < ROWS && n.c >= 0 && n.c < COLS) {
+                            if (grid[n.r][n.c] && !grid[n.r][n.c].isPoison) {
+                                grid[n.r][n.c] = 0;
+                            }
+                        }
+                    });
+
+                    pElem.poisonCount--;
+                    pElem.symbol = `☣️${pElem.poisonCount}`;
+                    if (pElem.poisonCount <= 0) {
+                        grid[r][c] = 0;
+                    }
+                });
+            }
+
+            // 🧪【完全修整版】化学反応判定
+            function checkReactions() {
+                let matchedSet = new Set();
+                let isMethaneExplosion = false;
+
+                // 💣 1. メタン (CH4) 判定
+                for (let r = 1; r < ROWS - 1; r++) {
+                    for (let c = 1; c < COLS - 1; c++) {
+                        if (grid[r][c] && grid[r][c].symbol === "C") {
+                            if (grid[r-1][c] && grid[r-1][c].symbol === "H" &&
+                                grid[r+1][c] && grid[r+1][c].symbol === "H" &&
+                                grid[r][c-1] && grid[r][c-1].symbol === "H" &&
+                                grid[r][c+1] && grid[r][c+1].symbol === "H") {
+                                
+                                isMethaneExplosion = true;
+                                for (let exY = r - 2; exY <= r + 2; exY++) {
+                                    for (let exX = c - 2; exX <= c + 2; exX++) {
+                                        if (exY >= 0 && exY < ROWS && exX >= 0 && exX < COLS && grid[exY][exX] !== 0) {
+                                            matchedSet.add(`${exY},${exX}`);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ☣️ 2. 【修整完了】アンモニア (NH3) 判定：Nの周りにHが3つ以上あるか
+                if (!isMethaneExplosion) {
+                    for (let r = 0; r < ROWS; r++) {
+                        for (let c = 0; c < COLS; c++) {
+                            if (grid[r][c] && grid[r][c].symbol === "N") {
+                                let hCoords = [];
+                                const dirs = [{r: r-1, c}, {r: r+1, c}, {r, c: c-1}, {r, c: c+1}];
+                                dirs.forEach(d => {
+                                    if (d.r >= 0 && d.r < ROWS && d.c >= 0 && d.c < COLS) {
+                                        if (grid[d.r][d.c] && grid[d.r][d.c].symbol === "H") {
+                                            hCoords.push(`${d.r},${d.c}`);
+                                        }
+                                    }
+                                });
+
+                                // 周囲にHが3個以上並んでいればアンモニア成立！
+                                if (hCoords.length >= 3) {
+                                    // 周囲のHを消去対象リストへ追加
+                                    hCoords.forEach(pos => matchedSet.add(pos));
+                                    
+                                    // 中心のNを「毒ドロップ（☣️5）」に変化させる
+                                    grid[r][c] = {
+                                        symbol: '☣️5',
+                                        color: '#9c27b0',
+                                        bg: '#4a148c',
+                                        isPoison: true,
+                                        poisonCount: 5
+                                    };
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 3. 通常の分子スキャン
+                if (!isMethaneExplosion) {
+                    for (let r = 0; r < ROWS; r++) {
+                        for (let c = 0; c < COLS; c++) {
+                            if (c <= COLS - 3 && grid[r][c] && grid[r][c+1] && grid[r][c+2]) {
+                                let str = grid[r][c].symbol + grid[r][c+1].symbol + grid[r][c+2].symbol;
+                                if (str === "HOH" || str === "OCO" || str === "NaOH" || str === "HONa") {
+                                    matchedSet.add(`${r},${c}`); matchedSet.add(`${r},${c+1}`); matchedSet.add(`${r},${c+2}`);
+                                }
+                            }
+                            if (c <= COLS - 2 && grid[r][c] && grid[r][c+1]) {
+                                let str = grid[r][c].symbol + grid[r][c+1].symbol;
+                                if (str === "HH" || str === "OO" || str === "NN" || str === "ClCl" || str === "NaCl" || str === "ClNa" || str === "HCl" || str === "ClH") {
+                                    matchedSet.add(`${r},${c}`); matchedSet.add(`${r},${c+1}`);
+                                }
+                            }
+                        }
+                    }
+                    for (let c = 0; c < COLS; c++) {
+                        for (let r = 0; r < ROWS; r++) {
+                            if (r <= ROWS - 3 && grid[r][c] && grid[r+1][c] && grid[r+2][c]) {
+                                let str = grid[r][c].symbol + grid[r+1][c].symbol + grid[r+2][c].symbol;
+                                if (str === "HOH" || str === "OCO" || str === "NaOH" || str === "HONa") {
+                                    matchedSet.add(`${r},${c}`); matchedSet.add(`${r+1},${c}`); matchedSet.add(`${r+2},${c}`);
+                                }
+                            }
+                            if (r <= ROWS - 2 && grid[r][c] && grid[r+1][c]) {
+                                let str = grid[r][c].symbol + grid[r+1][c].symbol;
+                                if (str === "HH" || str === "OO" || str === "NN" || str === "ClCl" || str === "NaCl" || str === "ClNa" || str === "HCl" || str === "ClH") {
+                                    matchedSet.add(`${r},${c}`); matchedSet.add(`${r+1},${c}`);
+                                }
+                            }
+                        }
+                    }
+
+                    let additionalTrash = new Set();
+                    matchedSet.forEach(pos => {
+                        let [r, c] = pos.split(',').map(Number);
+                        const neighbors = [{r: r-1, c: c}, {r: r+1, c: c}, {r: r, c: c-1}, {r: r, c: c+1}];
+                        neighbors.forEach(n => {
+                            if (n.r >= 0 && n.r < ROWS && n.c >= 0 && n.c < COLS) {
+                                if (grid[n.r][n.c] && grid[n.r][n.c].isTrash) additionalTrash.add(`${n.r},${n.c}`);
+                            }
+                        });
+                    });
+                    additionalTrash.forEach(pos => matchedSet.add(pos));
+                }
+
+                // 🌟 消去処理実行
+                if (matchedSet.size > 0) {
+                    isLocking = true;
+
+                    matchedSet.forEach(pos => {
+                        let [r, c] = pos.split(',').map(Number);
+                        if (grid[r][c]) {
+                            grid[r][c].isFlashing = true;
+                            if (isMethaneExplosion) grid[r][c].isExplosion = true;
+                        }
+                    });
+                    draw();
+
+                    setTimeout(() => {
+                        matchedSet.forEach(pos => {
+                            let [r, c] = pos.split(',').map(Number);
+                            grid[r][c] = 0;
+                        });
+
+                        score += matchedSet.size * 100;
+
+                        if (isGridAllClear()) {
+                            score += 2000;
+                            alert("✨ ALL CLEAR!! 全消しボーナス +2000pt!!");
+                        }
+
+                        document.getElementById('score').innerText = score;
+
+                        applyGravityLoop();
+
+                        setTimeout(() => {
+                            if (!hasTrashInGrid()) {
+                                if (score >= 4500 && level < 5) level = 5;
+                                else if (score >= 3000 && level < 4) level = 4;
+                                else if (score >= 1800 && level < 3) level = 3;
+                                else if (score >= 800 && level < 2) level = 2;
+
+                                document.getElementById('level').innerText = level;
+                            }
+                        }, 200);
+
+                    }, 350);
+
+                } else {
+                    spawnBlock();
+                    draw();
+                }
+            }
+
+            function applyGravityLoop() {
+                let moved = false;
+                for (let c = 0; c < COLS; c++) {
+                    for (let r = ROWS - 2; r >= 0; r--) {
+                        if (grid[r][c] !== 0 && grid[r+1][c] === 0) {
+                            grid[r+1][c] = grid[r][c];
+                            grid[r][c] = 0;
+                            moved = true;
+                        }
+                    }
+                }
+
+                if (moved) {
+                    draw();
+                    setTimeout(applyGravityLoop, 80);
+                } else {
+                    draw();
+                    isLocking = false;
+                    checkReactionsAfterGravity();
+                }
+            }
+
+            function checkReactionsAfterGravity() {
+                let matchedSet = new Set();
+                for (let r = 0; r < ROWS; r++) {
+                    for (let c = 0; c < COLS; c++) {
+                        if (c <= COLS - 2 && grid[r][c] && grid[r][c+1]) {
+                            let str = grid[r][c].symbol + grid[r][c+1].symbol;
+                            if (str === "HH" || str === "OO" || str === "NN" || str === "ClCl" || str === "NaCl" || str === "ClNa" || str === "HCl" || str === "ClH") {
+                                matchedSet.add(`${r},${c}`); matchedSet.add(`${r},${c+1}`);
+                            }
+                        }
+                    }
+                }
+                if (matchedSet.size > 0) {
+                    checkReactions();
+                } else {
+                    spawnBlock();
+                    draw();
+                }
+            }
+
+            // キーボード操作
+            window.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowLeft' || e.key === 'a') moveLeft();
+                if (e.key === 'ArrowRight' || e.key === 'd') moveRight();
+                if (e.key === 'ArrowDown' || e.key === 's') dropFast();
+                if (e.key === 'ArrowUp' || e.key === 'w' || e.key === ' ') rotateBlock();
+            });
+
+            // スタート
+            spawnBlock();
+            draw();
+            setInterval(step, 800);
+        });
+    </script>
+</body>
+</html>
