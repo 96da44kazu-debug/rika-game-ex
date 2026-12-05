@@ -3,75 +3,197 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>リカモンRPG - 連携究極版</title>
+    <title>リカゲーム - STAGE 06：リカモンバトル</title>
     <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@700;900&family=Orbitron:wght@700;900&display=swap');
+
+        :root {
+            --bg-dark: #090a0d;
+            --panel-bg: #13141b;
+            --pink: #ff007f;
+            --pink-glow: rgba(255, 0, 127, 0.5);
+            --cyan: #03dac6;
+            --cyan-glow: rgba(3, 218, 198, 0.45);
+            --green: #00ff66;
+            --red: #ff3355;
+            --gold: #ffd700;
+            --text-main: #ffffff;
+            --text-muted: #8a8d9f;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
         body {
-            font-family: 'Helvetica Neue', Arial, sans-serif;
-            background-color: #0b0c10;
-            color: #ffffff;
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
             display: flex;
             flex-direction: column;
             align-items: center;
-            padding: 20px;
-            margin: 0;
+            padding: 20px 16px 40px;
             user-select: none;
             min-height: 100vh;
-            box-sizing: border-box;
+            position: relative;
+            overflow-x: hidden;
         }
 
-        h1 {
-            font-size: 28px;
-            font-weight: 900;
-            margin-bottom: 5px;
-            color: #ff007f;
-            text-shadow: 0 0 10px rgba(255, 0, 127, 0.6);
-            letter-spacing: 2px;
+        /* ポータル共通の走査線＋ネオン背景 */
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background: 
+                radial-gradient(circle at 50% 15%, rgba(0, 255, 102, 0.08) 0%, transparent 55%),
+                radial-gradient(circle at 80% 85%, rgba(255, 0, 127, 0.1) 0%, transparent 50%),
+                linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.35) 50%);
+            background-size: 100% 100%, 100% 100%, 100% 4px;
+            z-index: -1;
+            pointer-events: none;
         }
 
-        .battle-screen {
-            max-width: 600px;
+        /* ヘッダーバー */
+        .header-bar {
+            max-width: 640px;
             width: 100%;
-            height: 420px;
-            background: #1a1a1a;
-            border: 3px solid #333;
-            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+            gap: 10px;
+        }
+
+        .back-btn {
+            background: var(--panel-bg);
+            border: 1px solid #3f4257;
+            color: #fff;
+            padding: 7px 14px;
+            font-size: 13px;
+            font-weight: 700;
+            border-radius: 8px;
+            text-decoration: none;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .back-btn:hover {
+            border-color: var(--pink);
+            color: var(--pink);
+            box-shadow: 0 0 12px var(--pink-glow);
+        }
+
+        .header-titles {
+            text-align: right;
+        }
+        .stage-badge {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
+            color: var(--green);
+            letter-spacing: 1.5px;
+            display: block;
+        }
+        h1 {
+            font-size: clamp(20px, 4.5vw, 26px);
+            font-weight: 900;
+            color: #fff;
+            letter-spacing: 2px;
+            text-shadow: 0 0 12px var(--pink-glow);
+        }
+
+        /* メインバトル画面 */
+        .battle-screen {
+            max-width: 640px;
+            width: 100%;
+            min-height: 460px;
+            background: var(--panel-bg);
+            border: 2px solid #2a2b36;
+            border-radius: 16px;
             position: relative;
             overflow: hidden;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.7);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.75);
             display: flex;
             flex-direction: column;
         }
 
+        .shake {
+            animation: screenShake 0.3s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        @keyframes screenShake {
+            10%, 90% { transform: translate3d(-3px, 0, 0); }
+            20%, 80% { transform: translate3d(4px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-5px, 0, 0); }
+            40%, 60% { transform: translate3d(5px, 0, 0); }
+        }
+
+        /* バトルフィールド */
         .field-area {
             flex: 1;
+            min-height: 290px;
             position: relative;
-            background: linear-gradient(to bottom, #0d0d11 0%, #1c131a 100%);
-            padding: 20px;
+            background: 
+                radial-gradient(ellipse at 30% 45%, rgba(255, 0, 127, 0.14) 0%, transparent 55%),
+                radial-gradient(ellipse at 75% 80%, rgba(3, 218, 198, 0.12) 0%, transparent 55%),
+                linear-gradient(to bottom, #0b0c10 0%, #16131d 100%);
+            padding: 18px;
         }
 
-        .status-panel {
-            background: rgba(30, 30, 35, 0.9);
-            border: 2px solid #00f0ff;
-            border-radius: 8px;
-            padding: 8px 12px;
-            width: 230px;
+        /* 遭遇カウンターバッジ */
+        .encounter-pill {
             position: absolute;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            top: 14px;
+            left: 16px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
+            color: var(--text-muted);
+            background: rgba(19, 20, 27, 0.85);
+            border: 1px solid #2e303e;
+            padding: 4px 10px;
+            border-radius: 20px;
+        }
+        .encounter-pill span { color: var(--cyan); font-weight: 900; }
+
+        /* ステータスパネル */
+        .status-panel {
+            background: rgba(19, 20, 27, 0.92);
+            backdrop-filter: blur(4px);
+            border: 2px solid var(--cyan);
+            border-radius: 10px;
+            padding: 10px 14px;
+            width: 245px;
+            position: absolute;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+            z-index: 4;
         }
 
-        .enemy-status { top: 20px; right: 20px; border-color: #ff007f; }
-        .player-status { bottom: 20px; left: 20px; border-color: #00f0ff; }
+        .enemy-status {
+            top: 16px;
+            right: 16px;
+            border-color: var(--pink);
+        }
+        .player-status {
+            bottom: 16px;
+            left: 16px;
+            border-color: var(--cyan);
+        }
 
         .status-name {
             font-size: 14px;
-            font-weight: bold;
+            font-weight: 900;
             display: flex;
             justify-content: space-between;
-            margin-bottom: 5px;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+        .lv-tag {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            color: var(--gold);
         }
 
         .hp-bar-bg {
-            background: #444;
+            background: #252734;
             height: 8px;
             border-radius: 4px;
             overflow: hidden;
@@ -79,177 +201,341 @@
         }
 
         .hp-bar-fill {
-            background: #00ff66;
+            background: var(--green);
             height: 100%;
             width: 100%;
-            transition: width 0.4s ease, background-color 0.3s;
+            transition: width 0.35s ease, background-color 0.3s;
+        }
+
+        .hp-sub-text {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 10px;
+            color: var(--text-muted);
+            text-align: right;
+            margin-top: 4px;
+        }
+
+        /* モンスター表示＆台座 */
+        .monster-stage {
+            position: absolute;
+            top: 62px;
+            left: 55px;
+            width: 130px;
+            height: 130px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .stage-ring {
+            position: absolute;
+            bottom: 8px;
+            width: 110px;
+            height: 28px;
+            border-radius: 50%;
+            background: radial-gradient(ellipse, rgba(255, 0, 127, 0.3) 0%, transparent 70%);
+            border: 1px solid rgba(255, 0, 127, 0.4);
         }
 
         .monster-avatar {
-            position: absolute;
-            font-size: 65px;
+            font-size: 72px;
             text-align: center;
-            transition: all 0.5s ease;
-        }
-
-        .enemy-avatar {
-            top: 45px;
-            left: 80px;
-            animation: float 2.5s ease-in-out infinite alternate;
+            transition: all 0.4s ease;
+            z-index: 3;
+            animation: float 2.4s ease-in-out infinite alternate;
         }
 
         @keyframes float {
             0% { transform: translateY(0) scale(1); }
-            100% { transform: translateY(-12px) scale(1.02); }
+            100% { transform: translateY(-10px) scale(1.03); }
+        }
+
+        /* ダメージ・捕獲アニメーション */
+        .hit-flash {
+            animation: hitBlink 0.35s ease;
+        }
+        @keyframes hitBlink {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.2; transform: scale(0.88) rotate(-8deg); filter: brightness(2.5); }
+        }
+
+        .ball-wobble {
+            animation: wobble 0.6s ease-in-out infinite;
+        }
+        @keyframes wobble {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(-18deg); }
+            75% { transform: rotate(18deg); }
+        }
+
+        /* 斬撃エフェクト */
+        .slash-fx {
+            position: absolute;
+            width: 110px;
+            height: 4px;
+            background: linear-gradient(90deg, transparent, #fff, var(--cyan), transparent);
+            box-shadow: 0 0 15px var(--cyan);
+            transform: rotate(-35deg) scaleX(0);
+            z-index: 6;
+            pointer-events: none;
+        }
+        .slash-fx.active {
+            animation: slashAnim 0.3s ease-out forwards;
+        }
+        @keyframes slashAnim {
+            0% { transform: rotate(-35deg) scaleX(0); opacity: 1; }
+            50% { transform: rotate(-35deg) scaleX(1.2); opacity: 1; }
+            100% { transform: rotate(-35deg) scaleX(1.3); opacity: 0; }
         }
 
         .shiny-sparkle {
             position: absolute;
-            top: 60px; left: 100px;
-            font-size: 30px;
-            animation: flash 0.8s ease-out 2;
+            top: 5px;
+            right: 5px;
+            font-size: 28px;
             pointer-events: none;
             display: none;
             z-index: 5;
+            animation: pulseSparkle 1.2s infinite alternate;
+        }
+        @keyframes pulseSparkle {
+            from { transform: scale(0.9); opacity: 0.7; }
+            to { transform: scale(1.2); opacity: 1; }
         }
 
-        @keyframes flash {
-            0% { transform: scale(0); opacity: 0; }
-            50% { transform: scale(1.5); opacity: 1; }
-            100% { transform: scale(2); opacity: 0; }
-        }
-
+        /* 💬 下部UIエリア */
         .ui-area {
-            height: 120px;
-            background: #111;
-            border-top: 3px solid #333;
+            min-height: 145px;
+            background: #0e0f14;
+            border-top: 2px solid #2a2b36;
             display: flex;
+            flex-wrap: wrap;
         }
 
         .message-box {
             flex: 1;
-            padding: 15px;
-            font-size: 15px;
-            font-weight: bold;
-            line-height: 1.6;
-            letter-spacing: 1px;
-            border-right: 2px solid #222;
+            min-width: 260px;
+            padding: 16px 18px;
+            font-size: 14.5px;
+            font-weight: 700;
+            line-height: 1.65;
+            border-right: 1px solid #222430;
             display: flex;
-            align-items: center;
-            color: #fff;
+            flex-direction: column;
+            justify-content: center;
+            gap: 8px;
+            color: #f8fafc;
+            white-space: pre-line;
         }
 
+        /* 捕獲成功時のコード報酬バー */
+        .catch-reward-bar {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 4px;
+            background: #181a24;
+            border: 1px dashed var(--gold);
+            padding: 6px 10px;
+            border-radius: 8px;
+        }
+        .catch-code {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 14px;
+            font-weight: 900;
+            color: var(--gold);
+            letter-spacing: 1.5px;
+        }
+        .mini-btn {
+            background: #252734;
+            color: #fff;
+            border: 1px solid #444;
+            padding: 4px 10px;
+            font-size: 11px;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .mini-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+
         .command-box {
-            width: 200px;
+            width: 220px;
             display: grid;
             grid-template-columns: repeat(2, 1fr);
-            gap: 2px;
-            background: #222;
-            padding: 2px;
+            gap: 6px;
+            background: #13141b;
+            padding: 8px;
         }
 
         .cmd-btn {
-            background: #16171e;
-            border: 1px solid #333;
+            background: linear-gradient(180deg, #1f212c 0%, #16171f 100%);
+            border: 1px solid #353849;
+            border-radius: 8px;
             color: white;
-            font-size: 14px;
-            font-weight: bold;
+            font-size: 13px;
+            font-weight: 900;
             cursor: pointer;
-            transition: all 0.2s;
+            transition: all 0.18s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 6px;
+            gap: 2px;
+        }
+        .cmd-sub {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 10px;
+            color: var(--cyan);
+            font-weight: 700;
         }
 
         .cmd-btn:hover:not(:disabled) {
-            background: #251221;
-            border-color: #ff007f;
-            color: #ff007f;
+            background: #271322;
+            border-color: var(--pink);
+            color: var(--pink);
+            transform: translateY(-1px);
         }
 
-        .cmd-btn:disabled { opacity: 0.2; cursor: not-allowed; }
+        .cmd-btn:disabled {
+            opacity: 0.25;
+            cursor: not-allowed;
+        }
 
+        .cmd-next {
+            grid-column: span 2;
+            background: var(--pink) !important;
+            border-color: var(--pink) !important;
+            color: #fff !important;
+            box-shadow: 0 0 14px var(--pink-glow);
+        }
+        .cmd-next:hover {
+            background: #e60072 !important;
+        }
+
+        /* 🧠 クイズオーバーレイ */
         .quiz-overlay {
             position: absolute;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(11, 12, 16, 0.95);
+            inset: 0;
+            background: rgba(9, 10, 13, 0.96);
+            backdrop-filter: blur(5px);
             display: none;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            padding: 20px;
-            box-sizing: border-box;
+            padding: 22px;
             z-index: 10;
+            animation: fadeIn 0.2s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .quiz-top-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 14px;
         }
 
         .quiz-level-badge {
-            background: #ff007f;
+            background: var(--pink);
             color: white;
-            padding: 3px 8px;
+            padding: 4px 12px;
             font-size: 11px;
-            font-weight: bold;
-            border-radius: 4px;
-            margin-bottom: 10px;
+            font-weight: 900;
+            border-radius: 20px;
+            letter-spacing: 1px;
         }
 
         .quiz-q {
-            font-size: 15px;
-            font-weight: bold;
-            margin-bottom: 20px;
+            font-size: 16px;
+            font-weight: 900;
+            margin-bottom: 22px;
             text-align: center;
-            line-height: 1.6;
-            color: #00f0ff;
-            max-width: 500px;
+            line-height: 1.65;
+            color: #fff;
+            max-width: 520px;
+            white-space: pre-line;
         }
 
         .quiz-options {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
-            gap: 10px;
+            gap: 12px;
             width: 100%;
-            max-width: 440px;
+            max-width: 480px;
         }
 
         .quiz-btn {
-            background: #1f2029;
-            border: 2px solid #3f4257;
+            background: #1a1c26;
+            border: 2px solid #353849;
             color: white;
-            padding: 12px;
-            border-radius: 6px;
-            font-weight: bold;
+            padding: 14px 12px;
+            border-radius: 10px;
+            font-weight: 700;
             cursor: pointer;
-            font-size: 13px;
-            transition: all 0.2s;
+            font-size: 14px;
+            transition: all 0.18s;
         }
-        .quiz-btn:hover { border-color: #ff007f; background: #251221; }
+        .quiz-btn:hover {
+            border-color: var(--cyan);
+            background: #14262b;
+            color: var(--cyan);
+            transform: translateY(-2px);
+        }
+
+        @media (max-width: 540px) {
+            .command-box { width: 100%; border-top: 1px solid #222430; }
+            .status-panel { width: 200px; padding: 8px 10px; }
+            .monster-stage { left: 25px; top: 75px; }
+            .quiz-options { grid-template-columns: 1fr; }
+        }
     </style>
-    <!-- 💡 これまでの526問データを外側から吸い込みます -->
     <script src="quiz_data.js"></script>
 </head>
 <body>
 
-    <h1>リカモンバトル</h1>
-    <div style="color: #03dac6; font-size: 13px; font-weight: bold; margin-bottom: 15px;">BONUS SURVIVAL STAGE</div>
+    <div class="header-bar">
+        <a href="index.html" class="back-btn">◀ ポータル</a>
+        <div class="header-titles">
+            <span class="stage-badge">STAGE 06：BONUS SURVIVAL</span>
+            <h1>リカモンバトル</h1>
+        </div>
+    </div>
 
-    <div class="battle-screen">
+    <div class="battle-screen" id="battle-screen">
         <div class="field-area">
+            <div class="encounter-pill">ENCOUNTER #<span id="txt-encounter">1</span></div>
+
             <!-- 相手ステータス -->
             <div class="status-panel enemy-status">
                 <div class="status-name">
                     <span id="enemy-name">???</span>
-                    <span id="enemy-lv">Lv.--</span>
+                    <span class="lv-tag" id="enemy-lv">Lv.--</span>
                 </div>
                 <div class="hp-bar-bg">
                     <div class="hp-bar-fill" id="enemy-hp-bar"></div>
                 </div>
+                <div class="hp-sub-text" id="enemy-hp-txt">耐久力: - / -</div>
             </div>
 
-            <!-- リカモン画像＆エフェクト -->
-            <div class="shiny-sparkle" id="shiny-effect">✨✨</div>
-            <div class="monster-avatar enemy-avatar" id="enemy-sprite">❔</div>
+            <!-- モンスター表示ステージ -->
+            <div class="monster-stage">
+                <div class="shiny-sparkle" id="shiny-effect">✨</div>
+                <div class="slash-fx" id="slash-fx"></div>
+                <div class="monster-avatar" id="enemy-sprite">❔</div>
+                <div class="stage-ring"></div>
+            </div>
 
             <!-- 自分ステータス -->
             <div class="status-panel player-status">
                 <div class="status-name">
-                    <span>プレイヤーの科学力</span>
-                    <span id="player-hp-txt">100/100</span>
+                    <span>科学力シールド</span>
+                    <span class="lv-tag" id="player-hp-txt" style="color:var(--cyan);">100/100</span>
                 </div>
                 <div class="hp-bar-bg">
                     <div class="hp-bar-fill" id="player-hp-bar"></div>
@@ -257,43 +543,73 @@
             </div>
         </div>
 
-        <!-- 💬 下半分：UI -->
+        <!-- 💬 下半分：コマンドUI -->
         <div class="ui-area">
-            <div class="message-box" id="msg-text">探査中...</div>
+            <div class="message-box">
+                <div id="msg-text">探査中...</div>
+                <div class="catch-reward-bar" id="catch-reward-bar">
+                    <span style="font-size:11px; color:#aaa;">CODE:</span>
+                    <span class="catch-code" id="reward-code-val">---</span>
+                    <button class="mini-btn" id="copy-code-btn" onclick="copyCatchCode()">📋 コピー</button>
+                    <a href="rika_game_collection.html" class="mini-btn" style="border-color:var(--pink); color:var(--pink);">🎴 図鑑へ</a>
+                </div>
+            </div>
             <div class="command-box">
-                <button class="cmd-btn" id="btn-fight" onclick="openQuiz()" disabled>たたかう</button>
-                <button class="cmd-btn" id="btn-catch" onclick="tryCatch()" disabled>つかまえる</button>
-                <button class="cmd-btn" id="btn-run" onclick="runAway()" disabled>にげる</button>
-                <button class="cmd-btn" id="btn-next" onclick="initNextBattle()" style="display:none; background:#ff007f;">次を探す</button>
+                <button class="cmd-btn" id="btn-fight" onclick="openQuiz()" disabled>
+                    <span>⚔️ たたかう</span>
+                    <span class="cmd-sub">QUIZ ATTACK</span>
+                </button>
+                <button class="cmd-btn" id="btn-catch" onclick="tryCatch()" disabled>
+                    <span>🔴 つかまえる</span>
+                    <span class="cmd-sub" id="catch-rate-txt">捕獲率 --%</span>
+                </button>
+                <button class="cmd-btn" id="btn-run" onclick="runAway()" disabled>
+                    <span>💨 にげる</span>
+                    <span class="cmd-sub">ESCAPE</span>
+                </button>
+                <button class="cmd-btn cmd-next" id="btn-next" onclick="initNextBattle()" style="display:none;">
+                    🔍 次のリカモンを探す
+                </button>
             </div>
         </div>
 
-        <!-- 🧠 クイズ画面 -->
+        <!-- 🧠 クイズオーバーレイ -->
         <div class="quiz-overlay" id="quiz-screen">
-            <div class="quiz-level-badge" id="quiz-level-label">難易度</div>
+            <div class="quiz-top-row">
+                <span class="quiz-level-badge" id="quiz-level-label">出題範囲</span>
+            </div>
             <div class="quiz-q" id="quiz-question">クイズ問題</div>
             <div class="quiz-options" id="quiz-options-container"></div>
         </div>
     </div>
 
     <script>
-        // 👾 モンスターデータを10種類に増量！
+        const FALLBACK_QUIZ = [
+            { category: "1年", detail: "気体の性質", question: "石灰水を白くにごらせる気体は何か。", answer: "二酸化炭素" },
+            { category: "1年", detail: "植物のつくり", question: "光合成が行われる細胞内の緑色の粒は何か。", answer: "葉緑体" },
+            { category: "2年", detail: "電流と磁界", question: "電流の大きさを表す単位は何か。", answer: "アンペア" },
+            { category: "2年", detail: "動物のからだ", question: "血液中で酸素を運ぶ赤血球に含まれる物質は何か。", answer: "ヘモグロビン" },
+            { category: "3年", detail: "イオン", question: "水にとけると電流が流れる物質を何というか。", answer: "電解質" },
+            { category: "3年", detail: "運動とエネルギー", question: "物体にはたらく重力の大きさを何というか。", answer: "質量" }
+        ];
+
+        const activeQuizPool = (typeof QUIZ_DATA !== 'undefined' && Array.isArray(QUIZ_DATA) && QUIZ_DATA.length >= 4)
+            ? QUIZ_DATA
+            : FALLBACK_QUIZ;
+
         const MONSTERS = [
-            // 初級 (Lv.10〜15) / 耐久値: 1 / quiz_dataの「1年」から問題抽出
             { name: "ミトコンド", lv: 12, sprite: "🧬", code: "MITO", reqHits: 1 },
             { name: "オオカナダ", lv: 15, sprite: "🌿", code: "ELODEA", reqHits: 1 },
             { name: "ゾウリムシアン", lv: 14, sprite: "🩴", code: "PARAM", reqHits: 1 },
             
-            // 中級 (Lv.25〜35) / 耐久値: 2 / quiz_dataの「2年」から問題抽出
             { name: "アンモナイトス", lv: 28, sprite: "🐚", code: "AMMON", reqHits: 2 },
             { name: "ハエナワル", lv: 32, sprite: "🧲", code: "MAGNET", reqHits: 2 },
             { name: "セキエイノドン", lv: 35, sprite: "💎", code: "QUARTZ", reqHits: 2 },
             { name: "ヘモグロビンゴ", lv: 30, sprite: "🔴", code: "HEMO", reqHits: 2 },
             
-            // 上級 (Lv.45〜55) / 耐久値: 3 / quiz_dataの「3年」から問題抽出
             { name: "マグマドラン", lv: 48, sprite: "🌋", code: "MAGMA", reqHits: 3 },
             { name: "アンモニアデス", lv: 52, sprite: "💨", code: "NH3GAS", reqHits: 3 },
-            { name: "ニュートンゴースト", lv: 55, sprite: "🍎", code: "GRAVITY", reqHits: 3 }
+            { name: "ニュートンG", lv: 55, sprite: "🍎", code: "GRAVITY", reqHits: 3 }
         ];
 
         let currentMonster = null;
@@ -302,160 +618,187 @@
         let enemyCurrentHp = 1;
         let playerHp = 100;
         let isBattleOver = false;
-        
-        // 📈 通算遭遇回数の記録（確定出現ギミック用）
         let totalEncounters = 0;
+        let latestRewardCode = "";
 
         window.onload = function() {
             initNextBattle();
         };
 
+        function triggerScreenShake() {
+            const screen = document.getElementById('battle-screen');
+            screen.classList.remove('shake');
+            void screen.offsetWidth;
+            screen.classList.add('shake');
+        }
+
+        function calcCatchChance() {
+            const hpRatio = enemyCurrentHp / enemyMaxHp;
+            const baseChance = 60 - currentMonster.lv;
+            const hpBonus = (1 - hpRatio) * 55;
+            return Math.min(95, Math.max(10, Math.round(baseChance + hpBonus)));
+        }
+
+        function updateCatchRateUI() {
+            const rate = calcCatchChance();
+            document.getElementById('catch-rate-txt').innerText = `捕獲率 ${rate}%`;
+        }
+
         function initNextBattle() {
             isBattleOver = false;
             document.getElementById('btn-next').style.display = 'none';
+            document.getElementById('catch-reward-bar').style.display = 'none';
             toggleButtons(false);
 
-            // 遭遇数を1カウント進める
             totalEncounters++;
+            document.getElementById('txt-encounter').innerText = totalEncounters;
 
             const base = MONSTERS[Math.floor(Math.random() * MONSTERS.length)];
             currentMonster = JSON.parse(JSON.stringify(base));
 
-            // ✨ 100回に1回(1%)の通常判定 ＋ 10回目の遭遇時は確定で色違いにするギミック
-            if (totalEncounters === 10) {
-                isShiny = true;
-            } else {
-                isShiny = (Math.floor(Math.random() * 100) === 0);
-            }
+            // 1%の通常確率 ＋ 10戦目は確定で色違い出現
+            isShiny = (totalEncounters === 10) || (Math.floor(Math.random() * 100) === 0);
 
             enemyMaxHp = currentMonster.reqHits;
             enemyCurrentHp = enemyMaxHp;
 
+            const spriteEl = document.getElementById('enemy-sprite');
+            spriteEl.classList.remove('ball-wobble', 'hit-flash');
+            spriteEl.style.opacity = "1";
+
             let displayName = currentMonster.name;
             if (isShiny) {
                 displayName = "✨" + displayName + "★";
-                document.getElementById('enemy-sprite').style.filter = "hue-rotate(140deg) drop-shadow(0 0 10px gold)";
+                spriteEl.style.filter = "hue-rotate(140deg) drop-shadow(0 0 14px gold)";
+                document.getElementById('shiny-effect').style.display = 'block';
+                document.getElementById('msg-text').innerText = `✨キラーン！✨\nあッ！ 幻の色違い「${currentMonster.name}」が とびだしてきた！`;
             } else {
-                document.getElementById('enemy-sprite').style.filter = "none";
+                spriteEl.style.filter = "drop-shadow(0 0 10px rgba(255, 0, 127, 0.35))";
+                document.getElementById('shiny-effect').style.display = 'none';
+                document.getElementById('msg-text').innerText = `野生の「${currentMonster.name}」が あらわれた！\nクイズに答えて弱らせ、リカボールで捕獲せよ！`;
             }
 
             document.getElementById('enemy-name').innerText = displayName;
             document.getElementById('enemy-lv').innerText = "Lv." + currentMonster.lv;
-            document.getElementById('enemy-sprite').innerText = currentMonster.sprite;
-            document.getElementById('enemy-sprite').style.opacity = "1";
+            spriteEl.innerText = currentMonster.sprite;
+            
             updateHpBars();
-
-            if (isShiny) {
-                document.getElementById('shiny-effect').style.display = 'block';
-                document.getElementById('msg-text').innerText = "✨キラーン！✨\nあッ！ 色違いの " + currentMonster.name + " が とびだしてきた！ (通算 " + totalEncounters + " 戦目)";
-                setTimeout(() => { document.getElementById('shiny-effect').style.opacity = 0; }, 1200);
-            } else {
-                document.getElementById('msg-text').innerText = "野生の " + currentMonster.name + " が あらわれた！ (通算 " + totalEncounters + " 戦目)";
-            }
-
+            updateCatchRateUI();
             toggleButtons(true);
+            document.getElementById('btn-fight').disabled = false;
         }
 
-        // 🧠 【新機能】quiz_data.js から学年に応じたクイズを自動抽出する関数
         function getQuizFromData(gradeString) {
-            // 例: "1年" が含まれるクイズデータだけをフィルタリング
-            let filtered = QUIZ_DATA.filter(q => q.category.includes(gradeString));
-            
-            // 万が一データが取れなかったときの安全用のデフォルト問題
-            if (filtered.length === 0) {
-                return { q: "水にとけると電流が流れる物質を何というか？", a: "電解質", dummy: ["非電解質", "純物質", "化合物"] };
-            }
+            const filtered = activeQuizPool.filter(q => q.category.includes(gradeString));
+            const pool = filtered.length > 0 ? filtered : activeQuizPool;
+            const chosen = pool[Math.floor(Math.random() * pool.length)];
 
-            // ランダムに1問選択
-            let chosen = filtered[Math.floor(Math.random() * filtered.length)];
-
-            // 4択ボタン用に、他の全ての答えのプールからダミーを3つ重複なしで選ぶ
-            let allAnswers = [...new Set(QUIZ_DATA.map(q => q.answer))];
-            let wrongPool = allAnswers.filter(ans => ans !== chosen.answer);
-            wrongPool.sort(() => Math.random() - 0.5);
-            let dummys = wrongPool.slice(0, 3);
+            const allAnswers = [...new Set(activeQuizPool.map(q => q.answer))];
+            const wrongPool = allAnswers.filter(ans => ans !== chosen.answer).sort(() => Math.random() - 0.5);
 
             return {
                 q: `【${chosen.detail}】\n${chosen.question}`,
                 a: chosen.answer,
-                dummy: dummys
+                dummy: wrongPool.slice(0, 3)
             };
         }
 
         function openQuiz() {
-            if (isBattleOver) return;
+            if (isBattleOver || enemyCurrentHp <= 0) return;
 
             let targetGrade = "1年";
             if (currentMonster.lv >= 25 && currentMonster.lv <= 35) targetGrade = "2年";
             if (currentMonster.lv >= 45) targetGrade = "3年";
 
-            document.getElementById('quiz-level-label').innerText = "出題範囲: " + targetGrade;
-
-            // 💡 quiz_data.js からデータを引っ張る
+            document.getElementById('quiz-level-label').innerText = `出題レベル：中学${targetGrade}範囲`;
             const qData = getQuizFromData(targetGrade);
-
             document.getElementById('quiz-question').innerText = qData.q;
 
-            let options = [qData.a, ...qData.dummy];
-            options.sort(() => Math.random() - 0.5);
-
+            const options = [qData.a, ...qData.dummy].sort(() => Math.random() - 0.5);
             const container = document.getElementById('quiz-options-container');
             container.innerHTML = "";
+
             options.forEach(opt => {
                 const btn = document.createElement('button');
                 btn.className = "quiz-btn";
                 btn.innerText = opt;
-                btn.onclick = function() { checkQuizAnswer(opt === qData.a); };
+                btn.onclick = () => checkQuizAnswer(opt === qData.a, qData.a);
                 container.appendChild(btn);
             });
 
             document.getElementById('quiz-screen').style.display = 'flex';
         }
 
-        function checkQuizAnswer(isCorrect) {
+        function checkQuizAnswer(isCorrect, correctAnswerText) {
             document.getElementById('quiz-screen').style.display = 'none';
 
             if (isCorrect) {
+                // 斬撃＆被弾アニメーション
+                const slash = document.getElementById('slash-fx');
+                const sprite = document.getElementById('enemy-sprite');
+                slash.classList.remove('active');
+                sprite.classList.remove('hit-flash');
+                void slash.offsetWidth;
+                slash.classList.add('active');
+                sprite.classList.add('hit-flash');
+
                 enemyCurrentHp = Math.max(0, enemyCurrentHp - 1);
                 updateHpBars();
-                document.getElementById('msg-text').innerText = "効果は ばつぐんだ！\n理科の知識がクリーンヒット！相手の耐久力を 1 削った！";
+                updateCatchRateUI();
 
                 if (enemyCurrentHp <= 0) {
-                    setTimeout(() => {
-                        document.getElementById('enemy-sprite').style.opacity = "0";
-                        document.getElementById('msg-text').innerText = currentMonster.name + " の耐久力をゼロにした！\n生かしたまま捕獲するチャンスだ！ボールを投げろ！";
-                        endBattle(false);
-                    }, 1200);
+                    // 耐久ゼロ時は「捕獲大チャンス」状態にする（逃がさない）
+                    document.getElementById('btn-fight').disabled = true;
+                    document.getElementById('msg-text').innerText = `効果は ばつぐんだ！\n「${currentMonster.name}」は もうフラフラだ！ 今なら高確率で捕獲できるぞ！`;
+                } else {
+                    document.getElementById('msg-text').innerText = `効果は ばつぐんだ！\n理科の知識がクリーンヒット！ 相手の耐久力を 1 削った！`;
                 }
             } else {
-                let damage = getEnemyDamage();
-                processPlayerDamage(damage, "クイズの解答を間違えてしまった！\n" + currentMonster.name + " の激しい反撃！");
+                const damage = getEnemyDamage();
+                processPlayerDamage(damage, `不正解！（正解：${correctAnswerText}）\n「${currentMonster.name}」の 激しい反撃！`);
             }
         }
 
         function tryCatch() {
             if (isBattleOver) return;
             toggleButtons(false);
-            document.getElementById('msg-text').innerText = "リカボールを なげた！\nグラ... グラ... グラ...";
+            
+            const spriteEl = document.getElementById('enemy-sprite');
+            const originalSprite = currentMonster.sprite;
+            
+            spriteEl.innerText = "🔴";
+            spriteEl.classList.add('ball-wobble');
+            document.getElementById('msg-text').innerText = "リカボールを なげた！\nカチ... カチ... カチ...";
 
             setTimeout(() => {
-                let hpRatio = enemyCurrentHp / enemyMaxHp; 
-                let baseChance = 60 - currentMonster.lv; 
-                let hpBonus = (1 - hpRatio) * 50; 
-                
-                let finalChance = baseChance + hpBonus;
-                let roll = Math.floor(Math.random() * 100);
+                spriteEl.classList.remove('ball-wobble');
+                const finalChance = calcCatchChance();
+                const roll = Math.floor(Math.random() * 100);
 
                 if (roll < finalChance) {
-                    document.getElementById('enemy-sprite').innerText = "⚽";
-                    let rewardCode = isShiny ? "SHINY456" : currentMonster.code;
-                    document.getElementById('msg-text').innerText = "やったー！ " + currentMonster.name + " を つかまえたぞ！\n専用解除コードは【 " + rewardCode + " 】だ！";
-                    endBattle(true);
+                    spriteEl.innerText = "✨";
+                    latestRewardCode = isShiny ? "SHINY456" : currentMonster.code;
+                    document.getElementById('msg-text').innerText = `やったー！ 「${currentMonster.name}」の データ捕獲に成功した！`;
+                    
+                    document.getElementById('reward-code-val').innerText = latestRewardCode;
+                    document.getElementById('catch-reward-bar').style.display = 'flex';
+                    
+                    endBattle();
                 } else {
-                    let catchFailDamage = Math.floor(getEnemyDamage() * 0.8);
-                    processPlayerDamage(catchFailDamage, "ああっ！ おしい！ ボールから とびだされた！\n暴れた " + currentMonster.name + " のカウンターアタック！");
+                    spriteEl.innerText = originalSprite;
+                    const catchFailDamage = Math.floor(getEnemyDamage() * 0.7);
+                    processPlayerDamage(catchFailDamage, `ああっ！ あと少しのところで ボールから とびだされた！\n暴れた「${currentMonster.name}」の カウンター！`);
                 }
-            }, 2000);
+            }, 1500);
+        }
+
+        function copyCatchCode() {
+            if (!latestRewardCode) return;
+            navigator.clipboard.writeText(latestRewardCode).then(() => {
+                const btn = document.getElementById('copy-code-btn');
+                btn.innerText = "✅ コピー済";
+                setTimeout(() => btn.innerText = "📋 コピー", 2000);
+            });
         }
 
         function getEnemyDamage() {
@@ -465,32 +808,40 @@
         }
 
         function processPlayerDamage(damage, initialMessage) {
+            triggerScreenShake();
             playerHp = Math.max(0, playerHp - damage);
             updateHpBars();
-            document.getElementById('msg-text').innerText = initialMessage + " " + damage + " のダメージを受けた！";
+            document.getElementById('msg-text').innerText = `${initialMessage}\n科学力シールドに ${damage} のダメージ！`;
 
             if (playerHp <= 0) {
+                isBattleOver = true;
+                toggleButtons(false);
                 setTimeout(() => {
-                    document.getElementById('msg-text').innerText = "プレイヤーの科学力が つきてしまった！\n目の前が まっくらに なった！";
+                    document.getElementById('msg-text').innerText = "科学力シールドが 完全に破壊された…！\nポータルへ強制帰還します。";
                     setTimeout(() => {
                         window.location.href = "index.html";
-                    }, 2500);
-                }, 1500);
+                    }, 2200);
+                }, 1200);
             } else {
-                if (isBattleOver === false) toggleButtons(true);
+                if (!isBattleOver) {
+                    toggleButtons(true);
+                    if (enemyCurrentHp <= 0) {
+                        document.getElementById('btn-fight').disabled = true;
+                    }
+                }
             }
         }
 
         function runAway() {
-            document.getElementById('msg-text').innerText = "うまく にげきれた！";
-            endBattle(false);
+            document.getElementById('msg-text').innerText = "うまく 戦線から 離脱した！";
+            endBattle();
         }
 
-        function endBattle(isCaught) {
+        function endBattle() {
             isBattleOver = true;
             toggleButtons(false);
-            if (!isCaught && playerHp > 0) {
-                document.getElementById('btn-next').style.display = 'block';
+            if (playerHp > 0) {
+                document.getElementById('btn-next').style.display = 'flex';
             }
         }
 
@@ -504,14 +855,16 @@
             const enemyPer = (enemyCurrentHp / enemyMaxHp) * 100;
             const enemyBar = document.getElementById('enemy-hp-bar');
             enemyBar.style.width = enemyPer + "%";
-            if (enemyPer <= 34) enemyBar.style.backgroundColor = "#ff3333";
-            else if (enemyPer <= 50) enemyBar.style.backgroundColor = "#ffcc00";
+            document.getElementById('enemy-hp-txt').innerText = `耐久力: ${enemyCurrentHp} / ${enemyMaxHp}`;
+
+            if (enemyPer <= 34) enemyBar.style.backgroundColor = "#ff3355";
+            else if (enemyPer <= 50) enemyBar.style.backgroundColor = "#ffd700";
             else enemyBar.style.backgroundColor = "#00ff66";
 
             const playerBar = document.getElementById('player-hp-bar');
             playerBar.style.width = playerHp + "%";
-            document.getElementById('player-hp-txt').innerText = playerHp + " / 100";
-            if (playerHp <= 30) playerBar.style.backgroundColor = "#ff3333";
+            document.getElementById('player-hp-txt').innerText = `${playerHp} / 100`;
+            if (playerHp <= 30) playerBar.style.backgroundColor = "#ff3355";
             else playerBar.style.backgroundColor = "#00ff66";
         }
     </script>

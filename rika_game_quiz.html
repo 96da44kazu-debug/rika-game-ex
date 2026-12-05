@@ -3,146 +3,385 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>「リカゲーム」試作版 - 理科一問一答クイズ</title>
+    <title>リカゲーム - STAGE 01：理科一問一答サバイバル</title>
     <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@700;900&family=Orbitron:wght@700;900&display=swap');
+
+        :root {
+            --bg-dark: #090a0d;
+            --panel-bg: #13141b;
+            --pink: #ff007f;
+            --pink-glow: rgba(255, 0, 127, 0.5);
+            --cyan: #03dac6;
+            --cyan-glow: rgba(3, 218, 198, 0.45);
+            --green: #00ff66;
+            --red: #ff3355;
+            --gold: #ffd700;
+            --text-main: #ffffff;
+            --text-muted: #8a8d9f;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
         body {
-            font-family: 'Helvetica Neue', Arial, sans-serif;
-            background-color: #121212; /* イカゲーム風の漆黒背景 */
-            color: #ffffff;
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
             display: flex;
             flex-direction: column;
             align-items: center;
-            padding: 20px;
-            margin: 0;
+            padding: 20px 16px 40px;
             user-select: none;
             min-height: 100vh;
-            box-sizing: border-box;
+            position: relative;
+            overflow-x: hidden;
         }
 
-        h1 {
-            font-size: 32px;
-            font-weight: 900;
-            margin-bottom: 5px;
-            text-align: center;
-            color: #ff007f; /* 特徴的なピンク */
-            text-shadow: 0 0 10px rgba(255, 0, 127, 0.6);
-            letter-spacing: 2px;
+        /* ポータル共通の走査線＋ネオン背景 */
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background: 
+                radial-gradient(circle at 50% 10%, rgba(255, 0, 127, 0.12) 0%, transparent 60%),
+                radial-gradient(circle at 80% 90%, rgba(3, 218, 198, 0.08) 0%, transparent 50%),
+                linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.35) 50%);
+            background-size: 100% 100%, 100% 100%, 100% 4px;
+            z-index: -1;
+            pointer-events: none;
         }
 
-        .subtitle {
-            color: #00f0ff; /* シアンの差し色 */
-            font-size: 14px;
-            margin-top: 0;
-            margin-bottom: 30px;
-            text-align: center;
-            font-weight: bold;
-        }
-
-        .quiz-wrapper {
-            max-width: 600px;
+        /* ヘッダーナビゲーション */
+        .header-bar {
+            max-width: 640px;
             width: 100%;
-            background: #1a1a1a;
-            border: 2px solid #333;
-            border-radius: 12px;
-            padding: 30px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            gap: 10px;
+        }
+
+        .back-btn {
+            background: var(--panel-bg);
+            border: 1px solid #3f4257;
+            color: #fff;
+            padding: 7px 14px;
+            font-size: 13px;
+            font-weight: 700;
+            border-radius: 8px;
+            text-decoration: none;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .back-btn:hover {
+            border-color: var(--pink);
+            color: var(--pink);
+            box-shadow: 0 0 12px var(--pink-glow);
+        }
+
+        .header-titles {
+            text-align: right;
+        }
+        .stage-badge {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
+            color: var(--cyan);
+            letter-spacing: 1.5px;
+            display: block;
+        }
+        h1 {
+            font-size: clamp(20px, 4.5vw, 26px);
+            font-weight: 900;
+            color: #fff;
+            letter-spacing: 2px;
+            text-shadow: 0 0 12px var(--pink-glow);
+        }
+
+        /* メインカード枠 */
+        .quiz-wrapper {
+            max-width: 640px;
+            width: 100%;
+            background: var(--panel-bg);
+            border: 2px solid #2a2b36;
+            border-radius: 16px;
+            padding: 26px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.65);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 上部プログレスバー */
+        .progress-track {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%;
+            height: 4px;
+            background: #1e202b;
+        }
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--cyan), var(--pink));
+            transition: width 0.35s ease;
+            box-shadow: 0 0 8px var(--cyan-glow);
         }
 
         .quiz-header {
             display: flex;
             justify-content: space-between;
-            color: #aaa;
+            align-items: center;
+            color: var(--text-muted);
             font-size: 13px;
-            margin-bottom: 15px;
-            border-bottom: 1px solid #333;
-            padding-bottom: 10px;
+            margin-bottom: 18px;
+            border-bottom: 1px solid #252631;
+            padding-bottom: 12px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .quiz-progress {
+            font-family: 'Orbitron', 'Noto Sans JP', sans-serif;
+            font-weight: 900;
+            color: #fff;
         }
 
         .quiz-category {
-            color: #00f0ff;
-            font-weight: bold;
+            color: var(--cyan);
+            background: rgba(3, 218, 198, 0.1);
+            border: 1px solid rgba(3, 218, 198, 0.35);
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .streak-badge {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
+            color: var(--gold);
+            font-weight: 900;
         }
 
         .question-box {
-            font-size: 18px;
-            font-weight: bold;
-            line-height: 1.6;
-            margin-bottom: 30px;
-            min-height: 80px;
+            font-size: clamp(17px, 3.5vw, 20px);
+            font-weight: 900;
+            line-height: 1.65;
+            margin-bottom: 26px;
+            min-height: 76px;
+            color: #f8fafc;
+            animation: slideIn 0.25s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
         }
 
         .choices-list {
             display: flex;
             flex-direction: column;
-            gap: 15px;
+            gap: 12px;
         }
 
         .choice-btn {
-            background: #262626;
-            border: 2px solid #444;
+            background: linear-gradient(145deg, #1b1d26 0%, #15161e 100%);
+            border: 2px solid #2e303e;
             color: #ffffff;
-            padding: 16px 20px;
+            padding: 15px 18px;
             font-size: 16px;
-            font-weight: bold;
-            border-radius: 8px;
+            font-weight: 700;
+            border-radius: 10px;
             cursor: pointer;
-            transition: all 0.2s ease;
+            transition: all 0.18s ease;
             text-align: left;
             display: flex;
             align-items: center;
-            gap: 15px;
+            gap: 14px;
+            position: relative;
         }
 
         .choice-btn:hover:not(:disabled) {
-            border-color: #ff007f;
-            background-color: #251221;
-            box-shadow: 0 0 10px rgba(255, 0, 127, 0.4);
-            transform: translateX(5px);
+            border-color: var(--pink);
+            background: #241320;
+            box-shadow: 0 0 14px rgba(255, 0, 127, 0.35);
+            transform: translateX(4px);
+        }
+
+        .choice-btn:disabled {
+            cursor: default;
         }
 
         .choice-number {
-            background: #333;
-            color: #00f0ff;
-            width: 28px;
-            height: 28px;
-            border-radius: 50%;
+            font-family: 'Orbitron', sans-serif;
+            background: #252734;
+            color: var(--cyan);
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 14px;
+            font-size: 13px;
+            font-weight: 900;
+            flex-shrink: 0;
+            transition: all 0.2s;
         }
 
+        .choice-btn:hover:not(:disabled) .choice-number {
+            background: var(--pink);
+            color: #fff;
+        }
+
+        /* 正解・不正解の演出 */
+        .choice-btn.correct {
+            border-color: var(--green) !important;
+            background: rgba(0, 255, 102, 0.15) !important;
+            box-shadow: 0 0 18px rgba(0, 255, 102, 0.4) !important;
+        }
+        .choice-btn.correct .choice-number {
+            background: var(--green);
+            color: #000;
+        }
+
+        .choice-btn.wrong {
+            border-color: var(--red) !important;
+            background: rgba(255, 51, 85, 0.15) !important;
+            animation: shakeBtn 0.3s ease;
+        }
+        .choice-btn.wrong .choice-number {
+            background: var(--red);
+            color: #fff;
+        }
+
+        @keyframes shakeBtn {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+
+        .feedback-banner {
+            margin-top: 16px;
+            min-height: 24px;
+            text-align: center;
+            font-weight: 900;
+            font-size: 15px;
+            letter-spacing: 1px;
+        }
+
+        /* リザルト画面 */
         .result-screen {
             text-align: center;
-            padding: 20px 0;
+            padding: 10px 0;
+            animation: slideIn 0.4s ease-out;
+        }
+
+        .result-label {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 13px;
+            color: var(--cyan);
+            letter-spacing: 2px;
         }
 
         .score-text {
-            font-size: 48px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 52px;
             font-weight: 900;
-            color: #00ff66;
-            text-shadow: 0 0 20px rgba(0,255,102,0.4);
-            margin: 20px 0;
+            margin: 12px 0;
+        }
+
+        .result-comment {
+            font-size: 14px;
+            line-height: 1.6;
+            color: #cbd5e1;
+            margin-bottom: 22px;
+            padding: 12px 16px;
+            background: #0d0e13;
+            border-radius: 10px;
+            border: 1px solid #252631;
+        }
+
+        /* 振り返りリスト */
+        .review-section {
+            text-align: left;
+            margin-bottom: 24px;
+            max-height: 260px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+        .review-section::-webkit-scrollbar { width: 5px; }
+        .review-section::-webkit-scrollbar-thumb { background: #333; border-radius: 5px; }
+
+        .review-title {
+            font-size: 13px;
+            color: var(--cyan);
+            margin-bottom: 10px;
+            border-left: 3px solid var(--cyan);
+            padding-left: 8px;
+        }
+
+        .review-item {
+            background: #0d0e13;
+            border: 1px solid #252631;
+            border-left: 4px solid var(--red);
+            border-radius: 8px;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            font-size: 12px;
+        }
+        .review-q { font-weight: 700; color: #fff; margin-bottom: 5px; }
+        .review-ans { display: flex; gap: 12px; flex-wrap: wrap; }
+        .ans-wrong { color: var(--red); }
+        .ans-right { color: var(--green); font-weight: 700; }
+
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
         }
 
         .action-btn {
-            background: #ff007f;
+            background: var(--pink);
             color: white;
             border: none;
-            padding: 14px 40px;
-            font-size: 16px;
-            font-weight: bold;
-            border-radius: 6px;
+            padding: 13px 32px;
+            font-size: 15px;
+            font-weight: 900;
+            border-radius: 8px;
             cursor: pointer;
-            box-shadow: 0 4px 15px rgba(255,0,127,0.3);
+            box-shadow: 0 4px 15px var(--pink-glow);
             transition: all 0.2s;
-            margin-top: 10px;
+            letter-spacing: 1px;
         }
-
         .action-btn:hover {
             background: #e60072;
-            transform: scale(1.05);
+            transform: translateY(-2px);
+        }
+
+        .sub-action-btn {
+            background: #1e202b;
+            color: var(--cyan);
+            border: 1px solid var(--cyan);
+            padding: 13px 24px;
+            font-size: 14px;
+            font-weight: 700;
+            border-radius: 8px;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+        .sub-action-btn:hover {
+            background: rgba(3, 218, 198, 0.15);
+        }
+
+        .key-hint {
+            margin-top: 14px;
+            font-size: 11px;
+            color: #4a4d5e;
         }
     </style>
     
@@ -150,67 +389,107 @@
 </head>
 <body>
 
-    <h1>リカゲーム</h1>
-    <div class="subtitle">STAGE 4：一問一答。ランダムに選ばれた10問を全問正解し生存せよ。</div>
-
-    <div class="quiz-wrapper">
-        <div id="game-container">
-            </div>
+    <div class="header-bar">
+        <a href="index.html" class="back-btn">◀ ポータル</a>
+        <div class="header-titles">
+            <span class="stage-badge">STAGE 01：SURVIVAL QUIZ</span>
+            <h1>理科一問一答</h1>
+        </div>
     </div>
 
+    <div class="quiz-wrapper">
+        <div class="progress-track">
+            <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        <div id="game-container"></div>
+    </div>
+
+    <div class="key-hint">PC操作：キーボードの [1] 〜 [4] キーでも回答可能</div>
+
     <script>
-        // 今回のゲームで使用する10問を格納する配列
+        // quiz_data.js が読み込めなかった場合のフォールバック用サンプルデータ
+        const FALLBACK_QUIZ_DATA = [
+            { category: "化学", detail: "気体の性質", question: "石灰水を白くにごらせる気体は何か。", answer: "二酸化炭素" },
+            { category: "化学", detail: "気体の性質", question: "火のついた線香を入れると激しく燃える気体は何か。", answer: "酸素" },
+            { category: "化学", detail: "気体の性質", question: "もっとも密度が小さく、火を近づけると音を立てて燃える気体は何か。", answer: "水素" },
+            { category: "化学", detail: "気体の性質", question: "刺激臭があり、水に非常によく溶けてアルカリ性を示す気体は何か。", answer: "アンモニア" },
+            { category: "生物", detail: "植物のつくり", question: "植物の葉にあり、光合成を行う緑色の粒は何か。", answer: "葉緑体" },
+            { category: "生物", detail: "植物のつくり", question: "主に葉の裏側に多くあり、水蒸気や気体の出入り口となるすき間は何か。", answer: "気孔" },
+            { category: "物理", detail: "光と音", question: "光が鏡などに当たってはね返る現象を何というか。", answer: "光の反射" },
+            { category: "物理", detail: "光と音", question: "1秒間に物体が振動する回数を何というか（単位はHz）。", answer: "振動数" },
+            { category: "地学", detail: "火山と地震", question: "マグマが地下の深いところでゆっくり冷えて固まった火成岩を何というか。", answer: "深成岩" },
+            { category: "地学", detail: "火山と地震", question: "地震の揺れの大きさを表す階級を何というか。", answer: "震度" }
+        ];
+
+        const activeQuizPool = (typeof QUIZ_DATA !== 'undefined' && Array.isArray(QUIZ_DATA) && QUIZ_DATA.length >= 4)
+            ? QUIZ_DATA
+            : FALLBACK_QUIZ_DATA;
+
+        const TOTAL_QUESTIONS = 10;
         let selectedQuestions = [];
         let currentQuestionIndex = 0;
         let score = 0;
+        let streak = 0;
+        let isAnswering = false;
+        let answerHistory = [];
 
-        // 全体のデータ（QUIZ_DATA）からランダムに10問選ぶ関数
         function shuffleAndPickQuestions() {
-            // 元のデータをシャッフル
-            let shuffled = [...QUIZ_DATA].sort(() => Math.random() - 0.5);
-            // 最初から10問だけを抜き取る
-            selectedQuestions = shuffled.slice(0, 10);
+            const shuffled = [...activeQuizPool].sort(() => Math.random() - 0.5);
+            selectedQuestions = shuffled.slice(0, TOTAL_QUESTIONS);
         }
 
-        // 4択を自動生成する関数（他の問題の正解から誤答を引っ張る）
+        // 同じ分野（category）から優先的に誤答を選ぶスマート4択生成
         function generateChoices(currentQuiz) {
-            // 1. 全問題から「answer」を重複なしで集める
-            const allAnswers = [...new Set(QUIZ_DATA.map(q => q.answer))];
-            
-            // 2. 今回の正解以外の答え（誤答候補）に絞る
-            let wrongChoices = allAnswers.filter(ans => ans !== currentQuiz.answer);
-            
-            // 3. 誤答候補をランダムシャッフル
-            wrongChoices.sort(() => Math.random() - 0.5);
-            
-            // 4. 誤答候補から3つ抜き出す
-            let selectedWrong = wrongChoices.slice(0, 3);
-            
-            // 5. 正解と合体
-            let finalChoices = [currentQuiz.answer, ...selectedWrong];
-            
-            // 6. 最後に4択自体を混ぜて返す
+            // 1. 同じカテゴリーの他の問題の答えを優先収集
+            let sameCatAnswers = [...new Set(
+                activeQuizPool
+                    .filter(q => q.category === currentQuiz.category && q.answer !== currentQuiz.answer)
+                    .map(q => q.answer)
+            )];
+            sameCatAnswers.sort(() => Math.random() - 0.5);
+
+            let wrongChoices = sameCatAnswers.slice(0, 3);
+
+            // 2. もし同カテゴリーの答えが3つ未満なら、全問題から補填
+            if (wrongChoices.length < 3) {
+                const otherAnswers = [...new Set(
+                    activeQuizPool
+                        .filter(q => q.answer !== currentQuiz.answer && !wrongChoices.includes(q.answer))
+                        .map(q => q.answer)
+                )].sort(() => Math.random() - 0.5);
+
+                wrongChoices = [...wrongChoices, ...otherAnswers.slice(0, 3 - wrongChoices.length)];
+            }
+
+            const finalChoices = [currentQuiz.answer, ...wrongChoices];
             return finalChoices.sort(() => Math.random() - 0.5);
         }
 
         function initGame() {
             currentQuestionIndex = 0;
             score = 0;
-            shuffleAndPickQuestions(); // 10問選抜
+            streak = 0;
+            answerHistory = [];
+            isAnswering = false;
+            shuffleAndPickQuestions();
             showQuestion();
         }
 
         function showQuestion() {
+            isAnswering = true;
             const container = document.getElementById('game-container');
             const currentQuiz = selectedQuestions[currentQuestionIndex];
+            const progressPercent = (currentQuestionIndex / TOTAL_QUESTIONS) * 100;
+            document.getElementById('progress-fill').style.width = progressPercent + '%';
 
-            // 4択ボタンの生成
             const generatedChoices = generateChoices(currentQuiz);
 
             let choicesHtml = '';
             generatedChoices.forEach((choice, index) => {
+                // HTML属性でのクォーテーション崩れを防ぐためdata属性を使用
+                const safeChoice = choice.replace(/"/g, '&quot;');
                 choicesHtml += `
-                    <button class="choice-btn" onclick="selectAnswer('${choice}')">
+                    <button class="choice-btn" data-choice="${safeChoice}" onclick="handleChoiceClick(this)">
                         <span class="choice-number">${index + 1}</span>
                         <span>${choice}</span>
                     </button>
@@ -219,52 +498,129 @@
 
             container.innerHTML = `
                 <div class="quiz-header">
-                    <span class="quiz-progress">第 ${currentQuestionIndex + 1} 問 / 全 10 問</span>
+                    <span class="quiz-progress">Q.${currentQuestionIndex + 1} / ${TOTAL_QUESTIONS}</span>
                     <span class="quiz-category">${currentQuiz.category} [${currentQuiz.detail}]</span>
+                    <span class="streak-badge">${streak >= 2 ? `🔥 ${streak} 連続正解` : ''}</span>
                 </div>
-                <div class="question-box">Q. ${currentQuiz.question}</div>
-                <div class="choices-list">
+                <div class="question-box">${currentQuiz.question}</div>
+                <div class="choices-list" id="choices-list">
                     ${choicesHtml}
                 </div>
+                <div class="feedback-banner" id="feedback-banner"></div>
             `;
         }
 
-        function selectAnswer(selectedChoice) {
+        function handleChoiceClick(btnElement) {
+            if (!isAnswering) return;
+            isAnswering = false;
+
+            const selectedChoice = btnElement.getAttribute('data-choice');
             const currentQuiz = selectedQuestions[currentQuestionIndex];
-            
-            if (selectedChoice === currentQuiz.answer) {
+            const isCorrect = (selectedChoice === currentQuiz.answer);
+            const allBtns = document.querySelectorAll('.choice-btn');
+            const feedbackEl = document.getElementById('feedback-banner');
+
+            allBtns.forEach(btn => {
+                btn.disabled = true;
+                if (btn.getAttribute('data-choice') === currentQuiz.answer) {
+                    btn.classList.add('correct');
+                }
+            });
+
+            if (isCorrect) {
                 score++;
+                streak++;
+                feedbackEl.innerHTML = `<span style="color:var(--green);">⭕ CORRECT！ 生存条件クリア</span>`;
+            } else {
+                streak = 0;
+                btnElement.classList.add('wrong');
+                feedbackEl.innerHTML = `<span style="color:var(--red);">❌ MISS！ 正解は「${currentQuiz.answer}」</span>`;
             }
 
-            currentQuestionIndex++;
-            if (currentQuestionIndex < 10) {
-                showQuestion();
-            } else {
-                showResult();
-            }
+            answerHistory.push({
+                question: currentQuiz.question,
+                userAnswer: selectedChoice,
+                correctAnswer: currentQuiz.answer,
+                isCorrect: isCorrect
+            });
+
+            setTimeout(() => {
+                currentQuestionIndex++;
+                if (currentQuestionIndex < TOTAL_QUESTIONS) {
+                    showQuestion();
+                } else {
+                    document.getElementById('progress-fill').style.width = '100%';
+                    showResult();
+                }
+            }, isCorrect ? 650 : 1250);
         }
 
         function showResult() {
             const container = document.getElementById('game-container');
             let comment = '';
+            let scoreColor = '#00ff66';
             
             if (score === 10) {
-                comment = '🟢 完全生存：素晴らしい！完璧な知識で生き残りました！';
-            } else if (score >= 6) {
-                comment = '🔺 暫定生存：なんとか生き残りましたが、一部の知識に不安が残ります。';
+                comment = '🟢 完全生存（PERFECT）：全問正解！圧倒的な理科の知識でデスゲームを制覇した！';
+                scoreColor = '#ffd700';
+            } else if (score >= 7) {
+                comment = '🟢 生存確定：見事な成績だ！間違えた問題を復習すれば完璧な科学者になれる。';
+                scoreColor = '#00ff66';
+            } else if (score >= 5) {
+                comment = '🔺 ギリギリ生存：なんとか生き残ったが、基礎知識にまだ穴があるようだ。';
+                scoreColor = '#03dac6';
             } else {
-                comment = '🔴 脱落：生存ラインに届きませんでした。もう一度やり直してください。';
+                comment = '🔴 脱落：生存ライン（5問以上）に届かなかった。下の復習リストを確認して再挑戦せよ！';
+                scoreColor = '#ff3355';
+            }
+
+            const wrongItems = answerHistory.filter(item => !item.isCorrect);
+            let reviewHtml = '';
+
+            if (wrongItems.length > 0) {
+                let itemsList = wrongItems.map(item => `
+                    <div class="review-item">
+                        <div class="review-q">Q. ${item.question}</div>
+                        <div class="review-ans">
+                            <span class="ans-wrong">あなたの回答：${item.userAnswer}</span>
+                            <span class="ans-right">正解：${item.correctAnswer}</span>
+                        </div>
+                    </div>
+                `).join('');
+
+                reviewHtml = `
+                    <div class="review-section">
+                        <div class="review-title">📝 間違えた問題の復習（${wrongItems.length}問）</div>
+                        ${itemsList}
+                    </div>
+                `;
             }
 
             container.innerHTML = `
                 <div class="result-screen">
-                    <h2>🎮 GAME OVER (結果発表)</h2>
-                    <div class="score-text">${score} / 10</div>
-                    <p style="margin-bottom: 25px; color: #ccc;">${comment}</p>
-                    <button class="action-btn" onclick="initGame()">もう一度挑戦する</button>
+                    <div class="result-label">SURVIVAL RESULT</div>
+                    <div class="score-text" style="color:${scoreColor}; text-shadow: 0 0 20px ${scoreColor}66;">${score} / ${TOTAL_QUESTIONS}</div>
+                    <div class="result-comment">${comment}</div>
+                    ${reviewHtml}
+                    <div class="btn-group">
+                        <button class="action-btn" onclick="initGame()">もう一度挑戦する</button>
+                        <a href="index.html" class="sub-action-btn">ポータルへ戻る</a>
+                    </div>
                 </div>
             `;
         }
+
+        // キーボードの 1〜4 キーで回答できる便利機能
+        document.addEventListener('keydown', (e) => {
+            if (!isAnswering) return;
+            const keyNum = parseInt(e.key, 10);
+            if (keyNum >= 1 && keyNum <= 4) {
+                const btns = document.querySelectorAll('.choice-btn');
+                if (btns[keyNum - 1]) {
+                    handleChoiceClick(btns[keyNum - 1]);
+                }
+            }
+        });
 
         window.onload = initGame;
     </script>

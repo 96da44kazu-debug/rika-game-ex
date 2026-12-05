@@ -2,11 +2,24 @@
 <html lang="ja" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>太陽系探索ゲーム - リカゲーム仕様</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select=none">
+    <title>リカゲーム - STAGE 03：太陽系運行探索</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght=700;900&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@700;900&family=Orbitron:wght@700;900&display=swap');
+
+        :root {
+            --bg-dark: #090a0d;
+            --panel-bg: rgba(19, 20, 27, 0.88);
+            --pink: #ff007f;
+            --pink-glow: rgba(255, 0, 127, 0.5);
+            --cyan: #03dac6;
+            --cyan-glow: rgba(3, 218, 198, 0.45);
+            --green: #00ff66;
+            --gold: #ffd700;
+            --text-main: #ffffff;
+            --text-muted: #8a8d9f;
+        }
 
         * {
             box-sizing: border-box;
@@ -19,7 +32,8 @@
             height: 100%;
             overflow: hidden;
             font-family: 'Noto Sans JP', sans-serif;
-            background: #0b0c10;
+            background: var(--bg-dark);
+            color: var(--text-main);
             user-select: none;
         }
         
@@ -33,299 +47,410 @@
             width: 100%;
             height: 100%;
             position: absolute;
-            top: 0;
-            left: 0;
+            inset: 0;
+            touch-action: none;
         }
         
         .ui-overlay {
             position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
+            inset: 0;
             pointer-events: none;
             z-index: 10;
         }
+
+        /* 微細な走査線オーバーレイ */
+        .ui-overlay::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%);
+            background-size: 100% 4px;
+            pointer-events: none;
+            z-index: -1;
+        }
         
-        /* 🌐 ヘッダー（リカゲーム公式漆黒ネオン） */
+        /* 🌐 トップバー */
         .top-bar {
-            background: rgba(22, 23, 30, 0.9);
-            padding: 15px;
-            border-bottom: 3px solid #ff007f;
+            background: rgba(19, 20, 27, 0.92);
+            backdrop-filter: blur(8px);
+            padding: 12px 20px;
+            border-bottom: 2px solid var(--pink);
             pointer-events: auto;
-            text-align: center;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 4px 25px rgba(0, 0, 0, 0.7);
             position: relative;
+        }
+
+        .exit-btn {
+            background: #1a1c26;
+            border: 1px solid #3f4257;
+            color: #fff;
+            padding: 7px 14px;
+            font-size: 13px;
+            font-weight: 700;
+            border-radius: 8px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .exit-btn:hover {
+            border-color: var(--pink);
+            color: var(--pink);
+            box-shadow: 0 0 12px var(--pink-glow);
+        }
+
+        .title-center {
+            text-align: center;
+        }
+
+        .stage-badge {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 10px;
+            color: var(--cyan);
+            letter-spacing: 2px;
+            display: block;
+            margin-bottom: 2px;
         }
         
         .title {
-            font-size: 26px;
+            font-size: clamp(18px, 3.5vw, 24px);
             font-weight: 900;
             color: #ffffff;
             letter-spacing: 2px;
-            text-shadow: 0 0 10px rgba(255, 0, 127, 0.6);
+            text-shadow: 0 0 12px var(--pink-glow);
         }
         
         .subtitle {
-            font-size: 13px;
-            color: #03dac6;
-            font-weight: bold;
-            margin-top: 4px;
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 700;
+            margin-top: 2px;
         }
 
-        /* 🐱 ヘッダーのドット絵風ミニ猫装飾 */
         .top-cat-deco {
-            position: absolute;
-            right: 20px;
-            top: 15px;
-            font-size: 24px;
+            font-size: 22px;
+            filter: drop-shadow(0 0 8px var(--cyan-glow));
         }
         
-        /* 📊 パネル共通スタイル（SFメカ風） */
+        /* 📊 パネル共通スタイル */
         .info-panel, .controls-panel, .challenge-panel {
             position: absolute;
-            background: rgba(22, 23, 30, 0.95);
-            padding: 20px;
-            border-radius: 12px;
-            border: 2px solid #2a2b36;
+            background: var(--panel-bg);
+            backdrop-filter: blur(8px);
+            padding: 18px;
+            border-radius: 14px;
+            border: 1px solid #2e303e;
             pointer-events: auto;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7);
+            transition: border-color 0.25s;
         }
 
         .info-panel:hover, .controls-panel:hover, .challenge-panel:hover {
-            border-color: #ff007f;
+            border-color: var(--cyan);
         }
         
         .info-panel {
-            top: 100px;
+            top: 88px;
             left: 20px;
-            max-width: 280px;
+            width: 280px;
         }
         
+        .info-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 10px;
+            border-bottom: 2px solid var(--cyan);
+            padding-bottom: 6px;
+        }
+
         .info-title {
             font-size: 20px;
             font-weight: 900;
             color: #ffffff;
-            margin-bottom: 12px;
-            border-bottom: 2px solid #03dac6;
-            padding-bottom: 4px;
+        }
+
+        .info-tag {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 10px;
+            color: var(--cyan);
+            letter-spacing: 1px;
         }
         
         .info-item {
-            margin: 8px 0;
-            font-size: 13px;
-            color: #e0e0e0;
+            margin: 7px 0;
+            font-size: 12.5px;
+            color: #e2e8f0;
+            display: flex;
+            justify-content: space-between;
         }
         
         .info-label {
-            color: #03dac6;
-            font-weight: bold;
-            margin-right: 5px;
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+        .info-val {
+            color: #fff;
+            font-weight: 700;
+            text-align: right;
         }
         
         .controls-panel {
             bottom: 20px;
             left: 20px;
-            max-width: 280px;
+            width: 280px;
         }
         
         .control-title {
-            font-size: 15px;
+            font-size: 13px;
             font-weight: 900;
-            color: #ffffff;
-            margin-bottom: 10px;
+            color: var(--cyan);
+            margin-bottom: 8px;
             letter-spacing: 1px;
         }
         
         .control-item {
-            font-size: 12px;
-            color: #aaa;
-            margin: 6px 0;
+            font-size: 11.5px;
+            color: #cbd5e1;
+            margin: 4px 0;
         }
         
         .challenge-panel {
-            top: 100px;
+            top: 88px;
             right: 20px;
-            width: 320px;
+            width: 330px;
+            max-height: calc(100vh - 110px);
+            overflow-y: auto;
         }
+        .challenge-panel::-webkit-scrollbar { width: 4px; }
+        .challenge-panel::-webkit-scrollbar-thumb { background: #3f4257; border-radius: 4px; }
         
-        /* 💗 ネオンピンクの挑戦ボタン */
+        /* 💗 ミッション挑戦ボタン */
         .challenge-button {
             width: 100%;
             padding: 12px;
-            background: #ff007f;
+            background: var(--pink);
             color: #ffffff;
             border: none;
-            border-radius: 6px;
-            font-size: 15px;
-            font-weight: bold;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 900;
             cursor: pointer;
             transition: all 0.2s;
-            box-shadow: 0 0 10px rgba(255, 0, 127, 0.4);
+            box-shadow: 0 4px 15px var(--pink-glow);
+            letter-spacing: 1px;
         }
         
-        .challenge-button:hover {
+        .challenge-button:hover:not(:disabled) {
             background: #e60072;
             transform: translateY(-2px);
-            box-shadow: 0 0 15px rgba(255, 0, 127, 0.6);
         }
         
         .challenge-button:disabled {
-            background: #3f4257;
-            color: #888;
+            background: #2a2b36;
+            color: #666;
             cursor: not-allowed;
-            transform: none;
             box-shadow: none;
         }
         
         .question-box {
-            margin-top: 16px;
-            animation: fadeIn 0.3s ease-out;
+            margin-top: 14px;
+            animation: fadeIn 0.25s ease-out;
         }
 
         @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(5px); }
+            from { opacity: 0; transform: translateY(6px); }
             to { opacity: 1; transform: translateY(0); }
+        }
+
+        .q-progress {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
+            color: var(--pink);
+            font-weight: 900;
+            margin-bottom: 4px;
         }
         
         .question-text {
-            font-size: 14px;
+            font-size: 13.5px;
             color: #ffffff;
             margin-bottom: 12px;
-            font-weight: bold;
-            line-height: 1.5;
+            font-weight: 700;
+            line-height: 1.55;
         }
         
         /* 選択肢ボタン */
         .answer-button {
             width: 100%;
-            padding: 10px;
-            margin: 6px 0;
-            background: #20222b;
+            padding: 10px 12px;
+            margin: 5px 0;
+            background: #1a1c26;
             color: #ffffff;
-            border: 2px solid #3f4257;
-            border-radius: 6px;
+            border: 1px solid #353849;
+            border-radius: 8px;
             font-size: 13px;
-            font-weight: bold;
+            font-weight: 700;
             cursor: pointer;
-            transition: all 0.2s;
+            transition: all 0.15s;
             text-align: left;
         }
         
-        .answer-button:hover {
-            border-color: #03dac6;
-            color: #03dac6;
-            background: #152528;
+        .answer-button:hover:not(:disabled) {
+            border-color: var(--cyan);
+            color: var(--cyan);
+            background: #13252a;
+            transform: translateX(3px);
         }
         
         .answer-button.correct {
-            background: rgba(0, 255, 102, 0.2) !important;
-            border-color: #00ff66 !important;
-            color: #00ff66 !important;
+            background: rgba(0, 255, 102, 0.18) !important;
+            border-color: var(--green) !important;
+            color: var(--green) !important;
         }
         
         .answer-button.incorrect {
-            background: rgba(255, 0, 127, 0.2) !important;
-            border-color: #ff007f !important;
-            color: #ff007f !important;
+            background: rgba(255, 0, 127, 0.18) !important;
+            border-color: var(--pink) !important;
+            color: var(--pink) !important;
         }
         
         .score-display {
             text-align: center;
-            font-size: 16px;
-            color: #00ff66;
-            font-weight: bold;
+            font-size: 14px;
+            color: #fff;
+            font-weight: 700;
             margin-top: 12px;
-            white-space: pre-line;
-            line-height: 1.5;
+            line-height: 1.6;
         }
+
+        .secret-code-card {
+            margin-top: 10px;
+            padding: 10px;
+            background: #13110a;
+            border: 1px dashed var(--gold);
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+        .secret-code-val {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 16px;
+            font-weight: 900;
+            color: var(--gold);
+            letter-spacing: 2px;
+        }
+        .mini-action-row {
+            display: flex;
+            gap: 6px;
+        }
+        .mini-btn {
+            background: #252734;
+            color: #fff;
+            border: 1px solid #444;
+            padding: 4px 10px;
+            font-size: 11px;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .mini-btn:hover { border-color: var(--cyan); color: var(--cyan); }
         
         /* 🪐 天体セレクターボタン */
         .planet-selector {
-            margin-top: 12px;
+            margin-top: 8px;
             display: grid;
             grid-template-columns: repeat(3, 1fr);
-            gap: 4px;
+            gap: 5px;
         }
 
         .planet-button {
             padding: 6px 4px;
-            background: #20222b;
-            color: #ffffff;
-            border: 1px solid #3f4257;
-            border-radius: 4px;
-            font-size: 12px;
-            font-weight: bold;
+            background: #1a1c26;
+            color: #cbd5e1;
+            border: 1px solid #353849;
+            border-radius: 6px;
+            font-size: 11.5px;
+            font-weight: 700;
             cursor: pointer;
             transition: all 0.15s;
             text-align: center;
         }
         
         .planet-button:hover {
-            border-color: #03dac6;
-            color: #03dac6;
+            border-color: var(--cyan);
+            color: var(--cyan);
         }
         
         .planet-button.active {
-            background: #03dac6;
-            border-color: #03dac6;
-            color: #111217;
+            background: var(--cyan);
+            border-color: var(--cyan);
+            color: #090a0d;
+            font-weight: 900;
         }
         
         /* ⏱️ 時間制御ボタン */
         .time-button {
-            padding: 6px 10px;
-            background: #20222b;
+            flex: 1;
+            padding: 6px 6px;
+            background: #1a1c26;
             color: #ffffff;
-            border: 1px solid #3f4257;
-            border-radius: 4px;
+            border: 1px solid #353849;
+            border-radius: 6px;
+            font-family: 'Orbitron', sans-serif;
             font-size: 11px;
             cursor: pointer;
-            font-weight: bold;
+            font-weight: 700;
             transition: all 0.15s;
         }
         
         .time-button:hover {
-            border-color: #ff007f;
-            color: #ff007f;
+            border-color: var(--pink);
+            color: var(--pink);
         }
         
         .time-button.active {
-            background: #ff007f;
-            border-color: #ff007f;
+            background: var(--pink);
+            border-color: var(--pink);
             color: #ffffff;
+            box-shadow: 0 0 10px var(--pink-glow);
         }
         
         .explanation-box {
-            margin-top: 12px;
-            padding: 12px;
+            margin-top: 10px;
+            padding: 10px 12px;
             background: rgba(3, 218, 198, 0.1);
-            border: 1px solid rgba(3, 218, 198, 0.3);
+            border-left: 3px solid var(--cyan);
             border-radius: 6px;
             font-size: 12px;
-            color: #e0e0e0;
+            color: #e2e8f0;
             line-height: 1.5;
         }
 
-        /* 🏠 ポータルへ戻るボタン */
-        .exit-btn {
-            position: absolute;
-            top: 15px;
-            left: 20px;
-            background: #20222b;
-            border: 2px solid #3f4257;
-            color: white;
-            padding: 6px 14px;
-            font-size: 12px;
-            font-weight: bold;
-            border-radius: 4px;
-            cursor: pointer;
-            pointer-events: auto;
-            text-decoration: none;
+        /* スマホ向けレスポンシブ調整 */
+        @media (max-width: 820px) {
+            .info-panel { width: 230px; padding: 12px; top: 82px; left: 10px; }
+            .controls-panel { width: 230px; padding: 12px; bottom: 10px; left: 10px; }
+            .challenge-panel { width: 260px; padding: 12px; top: 82px; right: 10px; }
+            .subtitle { display: none; }
         }
-        .exit-btn:hover {
-            border-color: #ff007f;
-            color: #ff007f;
+
+        @media (max-width: 640px) {
+            .controls-panel { display: none; }
+            .info-panel {
+                top: auto; bottom: 10px; left: 10px; right: 10px;
+                width: auto; padding: 10px 14px;
+            }
+            .info-item { display: none; }
+            .challenge-panel {
+                top: 76px; left: 10px; right: 10px;
+                width: auto; max-height: 55vh;
+            }
         }
     </style>
 </head>
@@ -335,36 +460,41 @@
    <div class="ui-overlay">
     
     <div class="top-bar">
-     <!-- ポータルバックリンク -->
-     <a class="exit-btn" href="index.html">🚪 戻る</a>
-     <div class="title" id="main-title">STAGE 05：太陽系探索ゲーム</div>
-     <div class="subtitle" id="welcome-message">宇宙空間をドラッグして回転 / 天体をタップしてデータ解析 🐾</div>
-     <div class="top-cat-deco">🐈🐾</div>
+     <a class="exit-btn" href="index.html">◀ ポータル</a>
+     <div class="title-center">
+        <span class="stage-badge">STAGE 03：SOLAR SYSTEM EXPLORER</span>
+        <div class="title" id="main-title">太陽系運行探索</div>
+        <div class="subtitle" id="welcome-message">ドラッグで視点回転 / ホイールでズーム / 天体タップでデータ解析 🐾</div>
+     </div>
+     <div class="top-cat-deco">🪐🐾</div>
     </div>
 
     <!-- 🌌 天体インフォメーション -->
     <div class="info-panel">
-     <div class="info-title" id="selected-body-name">太陽</div>
-     <div class="info-item"><span class="info-label">直径:</span> <span id="diameter">1,392,000 km</span></div>
-     <div class="info-item"><span class="info-label">質量:</span> <span id="mass">1.989 × 10³⁰ kg</span></div>
-     <div class="info-item"><span class="info-label">軌道周期:</span> <span id="orbit">-</span></div>
-     <div class="info-item"><span class="info-label">太陽からの距離:</span> <span id="distance">0 km</span></div>
-     <div class="info-item"><span class="info-label">重力加速度:</span> <span id="gravity">274 m/s²</span></div>
+     <div class="info-header">
+        <div class="info-title" id="selected-body-name">太陽</div>
+        <span class="info-tag">SCAN DATA</span>
+     </div>
+     <div class="info-item"><span class="info-label">直径</span> <span class="info-val" id="diameter">1,392,000 km</span></div>
+     <div class="info-item"><span class="info-label">質量</span> <span class="info-val" id="mass">1.989 × 10³⁰ kg</span></div>
+     <div class="info-item"><span class="info-label">公転周期</span> <span class="info-val" id="orbit">銀河中心公転</span></div>
+     <div class="info-item"><span class="info-label">太陽からの距離</span> <span class="info-val" id="distance">0 km</span></div>
+     <div class="info-item"><span class="info-label">重力加速度</span> <span class="info-val" id="gravity">274 m/s²</span></div>
      
-     <div style="font-size:11px; color:#ff007f; font-weight:bold; margin-top:12px; border-top:1px dashed #333; padding-top:8px;">🐾 クイックジャンプ：</div>
+     <div style="font-size:11px; color:var(--pink); font-weight:900; margin-top:10px; border-top:1px dashed #2e303e; padding-top:8px;">🐾 天体ロックオン（クイック移動）</div>
      <div class="planet-selector" id="planet-selector"></div>
     </div>
 
     <!-- ⌨️ コントロールパネル -->
     <div class="controls-panel">
-     <div class="control-title">🛸 ミッションコントロール</div>
-     <div class="control-item">🖱️ ドラッグ: 宇宙の視点回転</div>
-     <div class="control-item">🖱️ ホイール上下: 距離ズーム</div>
-     <div class="control-item">🖱️ 直接クリック: 天体ロックオン</div>
-     <div class="control-item" style="margin-top: 10px;">
-      <div style="color: #03dac6; font-weight: bold; margin-bottom: 6px; font-size:12px;">⏱️ タイムワープ（時間速度）</div>
-      <div style="display: flex; gap: 4px; flex-wrap: wrap;">
-          <button class="time-button" data-speed="0">⏸️</button> 
+     <div class="control-title">🛸 NAVIGATION CONTROL</div>
+     <div class="control-item">🖱️ ドラッグ：3D空間の視点回転</div>
+     <div class="control-item">🖱️ ホイール：カメラ距離ズーム</div>
+     <div class="control-item">🖱️ 天体クリック：自動追尾ロック</div>
+     <div style="margin-top: 10px; border-top:1px dashed #2e303e; padding-top:8px;">
+      <div style="color: var(--cyan); font-weight: 900; margin-bottom: 6px; font-size:11.5px;">⏱️ TIME WARP（公転速度）</div>
+      <div style="display: flex; gap: 4px;">
+          <button class="time-button" data-speed="0">⏸</button> 
           <button class="time-button" data-speed="0.5">0.5×</button> 
           <button class="time-button active" data-speed="1">1×</button> 
           <button class="time-button" data-speed="5">5×</button> 
@@ -386,31 +516,63 @@
   <script>
     // Three.js 空間エンジンのセットアップ
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 10000);
+    const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 12000);
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     
     const container = document.getElementById('canvas-container');
     renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     container.appendChild(renderer.domElement);
     
-    camera.position.set(0, 150, 300);
-    camera.lookAt(0, 0, 0);
-    
+    // 背景の星空パーティクル生成
+    function createStarfield() {
+      const starGeo = new THREE.BufferGeometry();
+      const starCount = 2800;
+      const positions = new Float32Array(starCount * 3);
+      const colors = new Float32Array(starCount * 3);
+
+      for (let i = 0; i < starCount; i++) {
+        const r = 1800 + Math.random() * 4500;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+
+        positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+        positions[i * 3 + 1] = r * Math.cos(phi);
+        positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+
+        const tint = Math.random();
+        if (tint > 0.85) {
+          colors[i * 3] = 0.4; colors[i * 3 + 1] = 0.9; colors[i * 3 + 2] = 1.0;
+        } else if (tint > 0.7) {
+          colors[i * 3] = 1.0; colors[i * 3 + 1] = 0.6; colors[i * 3 + 2] = 0.8;
+        } else {
+          colors[i * 3] = 0.95; colors[i * 3 + 1] = 0.95; colors[i * 3 + 2] = 1.0;
+        }
+      }
+      starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      starGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+      const starMat = new THREE.PointsMaterial({ size: 5.5, vertexColors: true, transparent: true, opacity: 0.85 });
+      const stars = new THREE.Points(starGeo, starMat);
+      scene.add(stars);
+    }
+    createStarfield();
+
     // ライティング
-    const ambientLight = new THREE.AmbientLight(0x555555, 0.6);
+    const ambientLight = new THREE.AmbientLight(0x44485c, 0.7);
     scene.add(ambientLight);
     
-    const sunLight = new THREE.PointLight(0xffffff, 2.5, 5000);
+    const sunLight = new THREE.PointLight(0xfff5e6, 2.6, 5000);
     sunLight.position.set(0, 0, 0);
     scene.add(sunLight);
     
-    // 天体コアデータ（理科の指導要領に準拠）
+    // 天体データ
     const celestialData = {
-      sun: { name: '太陽', radius: 32, color: 0xff4500, distance: 0, orbitSpeed: 0, rotationSpeed: 0.002, diameter: '1,392,000 km', mass: '1.989 × 10³⁰ kg', orbit: '銀河中心公転', gravity: '274 m/s²', distanceFromSun: '0 km' },
+      sun: { name: '太陽', radius: 32, color: 0xff5500, distance: 0, orbitSpeed: 0, rotationSpeed: 0.002, diameter: '1,392,000 km', mass: '1.989 × 10³⁰ kg', orbit: '銀河中心公転', gravity: '274 m/s²', distanceFromSun: '0 km' },
       earth: { name: '地球', radius: 8, color: 0x00a8ff, distance: 160, orbitSpeed: 0.01, rotationSpeed: 0.02, diameter: '12,742 km', mass: '5.972 × 10²⁴ kg', orbit: '365.25日', gravity: '9.8 m/s²', distanceFromSun: '1億4960万 km' },
-      moon: { name: '月 🐾', radius: 2.5, color: 0xf5f6fa, distance: 22, orbitSpeed: 0.04, rotationSpeed: 0.04, parent: 'earth', diameter: '3,474 km', mass: '7.342 × 10²² kg', orbit: '27.3日', gravity: '1.6 m/s²', distanceFromSun: '38万 km (地球から)' },
-      mars: { name: '火星', radius: 5.5, color: 0xe66767, distance: 240, orbitSpeed: 0.008, rotationSpeed: 0.018, diameter: '6,779 km', mass: '6.39 × 10²³ kg', orbit: '687日', gravity: '3.7 m/s²', distanceFromSun: '2億2790万 km' },
-      jupiter: { name: '木星', radius: 22, color: 'rgb(218,165,32)', distance: 410, orbitSpeed: 0.005, rotationSpeed: 0.04, diameter: '139,820 km', mass: '1.898 × 10²⁷ kg', orbit: '11.86年', gravity: '24.8 m/s²', distanceFromSun: '7億7830万 km' },
+      moon: { name: '月 🐾', radius: 2.6, color: 0xf5f6fa, distance: 22, orbitSpeed: 0.04, rotationSpeed: 0.04, parent: 'earth', diameter: '3,474 km', mass: '7.342 × 10²² kg', orbit: '27.3日', gravity: '1.6 m/s²', distanceFromSun: '38万 km (地球から)' },
+      mars: { name: '火星', radius: 5.8, color: 0xe66767, distance: 240, orbitSpeed: 0.008, rotationSpeed: 0.018, diameter: '6,779 km', mass: '6.39 × 10²³ kg', orbit: '687日', gravity: '3.7 m/s²', distanceFromSun: '2億2790万 km' },
+      jupiter: { name: '木星', radius: 22, color: 0xdca542, distance: 410, orbitSpeed: 0.005, rotationSpeed: 0.04, diameter: '139,820 km', mass: '1.898 × 10²⁷ kg', orbit: '11.86年', gravity: '24.8 m/s²', distanceFromSun: '7億7830万 km' },
       saturn: { name: '土星', radius: 18, color: 0xf5cd79, distance: 560, orbitSpeed: 0.003, rotationSpeed: 0.038, diameter: '116,460 km', mass: '5.683 × 10²⁶ kg', orbit: '29.46年', gravity: '10.4 m/s²', distanceFromSun: '14億2700万 km', hasRings: true }
     };
     
@@ -420,19 +582,30 @@
     // 天体3Dアセット生成
     Object.keys(celestialData).forEach(key => {
       const data = celestialData[key];
-      const geometry = new THREE.SphereGeometry(data.radius, 32, 32);
+      const geometry = new THREE.SphereGeometry(data.radius, 36, 36);
       const material = new THREE.MeshPhongMaterial({ 
         color: data.color,
-        emissive: key === 'sun' ? 0xff3300 : 0x000000,
-        emissiveIntensity: key === 'sun' ? 0.6 : 0,
-        shininess: key === 'earth' ? 15 : 5
+        emissive: key === 'sun' ? 0xff4500 : 0x000000,
+        emissiveIntensity: key === 'sun' ? 0.75 : 0,
+        shininess: key === 'earth' ? 22 : 6
       });
       const mesh = new THREE.Mesh(geometry, material);
       mesh.userData = { key: key, data: data };
       bodies[key] = mesh;
       scene.add(mesh);
+
+      // 太陽のコロナ発光オーラ
+      if (key === 'sun') {
+        const glowGeo = new THREE.SphereGeometry(data.radius * 1.22, 32, 32);
+        const glowMat = new THREE.MeshBasicMaterial({
+          color: 0xff6600,
+          transparent: true,
+          opacity: 0.22
+        });
+        mesh.add(new THREE.Mesh(glowGeo, glowMat));
+      }
       
-      // 公転軌道ラインの描写
+      // 公転軌道ライン
       if (data.distance > 0 && !data.parent) {
         const orbitGeometry = new THREE.BufferGeometry();
         const orbitPoints = [];
@@ -441,7 +614,7 @@
           orbitPoints.push(Math.cos(angle) * data.distance, 0, Math.sin(angle) * data.distance);
         }
         orbitGeometry.setAttribute('position', new THREE.Float32BufferAttribute(orbitPoints, 3));
-        const orbitMaterial = new THREE.LineBasicMaterial({ color: 0x3f4257, opacity: 0.4, transparent: true });
+        const orbitMaterial = new THREE.LineBasicMaterial({ color: 0x3f4257, opacity: 0.35, transparent: true });
         const orbitLine = new THREE.Line(orbitGeometry, orbitMaterial);
         orbits[key] = orbitLine;
         scene.add(orbitLine);
@@ -449,57 +622,92 @@
       
       // 土星の環
       if (data.hasRings) {
-        const ringGeometry = new THREE.RingGeometry(data.radius * 1.4, data.radius * 2.3, 64);
-        const ringMaterial = new THREE.MeshBasicMaterial({ color: 0xcf9d4e, side: THREE.DoubleSide, transparent: true, opacity: 0.6 });
+        const ringGeometry = new THREE.RingGeometry(data.radius * 1.35, data.radius * 2.3, 64);
+        const ringMaterial = new THREE.MeshBasicMaterial({ color: 0xdcb36b, side: THREE.DoubleSide, transparent: true, opacity: 0.65 });
         const ring = new THREE.Mesh(ringGeometry, ringMaterial);
-        ring.rotation.x = Math.PI / 2;
+        ring.rotation.x = Math.PI / 2.2;
         mesh.add(ring);
       }
     });
     
-    // マウス・ドラッグ視点カメラ制御
+    // カメラ・マウス＆タッチ操作制御
     const raycaster = new THREE.Raycaster();
     const mouse = new THREE.Vector2();
     let selectedBody = 'sun';
     
     let isDragging = false;
-    let previousMousePosition = { x: 0, y: 0 };
-    let cameraRotation = { theta: 0, phi: Math.PI / 4 };
-    let cameraDistance = 350;
-    let targetCameraDistance = 350;
+    let previousPointer = { x: 0, y: 0 };
+    let clickStartPos = { x: 0, y: 0 };
+    let cameraRotation = { theta: 0.4, phi: Math.PI / 3.2 };
+    let cameraDistance = 360;
+    let targetCameraDistance = 360;
     let cameraTarget = new THREE.Vector3(0, 0, 0);
-    let targetCameraTarget = new THREE.Vector3(0, 0, 0);
-    
+    let pinchStartDist = 0;
+
+    // マウスイベント
     renderer.domElement.addEventListener('mousedown', (e) => {
       isDragging = true;
-      previousMousePosition = { x: e.clientX, y: e.clientY };
+      previousPointer = { x: e.clientX, y: e.clientY };
+      clickStartPos = { x: e.clientX, y: e.clientY };
     });
     
-    renderer.domElement.addEventListener('mousemove', (e) => {
-      if (isDragging) {
-        const deltaX = e.clientX - previousMousePosition.x;
-        const deltaY = e.clientY - previousMousePosition.y;
-        cameraRotation.theta -= deltaX * 0.007;
-        cameraRotation.phi -= deltaY * 0.007;
-        cameraRotation.phi = Math.max(0.05, Math.min(Math.PI - 0.05, cameraRotation.phi));
-        previousMousePosition = { x: e.clientX, y: e.clientY };
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      const deltaX = e.clientX - previousPointer.x;
+      const deltaY = e.clientY - previousPointer.y;
+      cameraRotation.theta -= deltaX * 0.007;
+      cameraRotation.phi -= deltaY * 0.007;
+      cameraRotation.phi = Math.max(0.08, Math.min(Math.PI - 0.08, cameraRotation.phi));
+      previousPointer = { x: e.clientX, y: e.clientY };
+    });
+    
+    window.addEventListener('mouseup', () => { isDragging = false; });
+
+    // タッチイベント（スマホ回転＆ピンチズーム）
+    renderer.domElement.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        isDragging = true;
+        previousPointer = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        clickStartPos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      } else if (e.touches.length === 2) {
+        isDragging = false;
+        pinchStartDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
       }
-    });
-    
-    renderer.domElement.addEventListener('mouseup', () => { isDragging = false; });
+    }, { passive: true });
+
+    renderer.domElement.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 1 && isDragging) {
+        const deltaX = e.touches[0].clientX - previousPointer.x;
+        const deltaY = e.touches[0].clientY - previousPointer.y;
+        cameraRotation.theta -= deltaX * 0.008;
+        cameraRotation.phi -= deltaY * 0.008;
+        cameraRotation.phi = Math.max(0.08, Math.min(Math.PI - 0.08, cameraRotation.phi));
+        previousPointer = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      } else if (e.touches.length === 2) {
+        const currentDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        const diff = pinchStartDist - currentDist;
+        targetCameraDistance = Math.max(35, Math.min(1300, targetCameraDistance + diff * 0.8));
+        pinchStartDist = currentDist;
+      }
+    }, { passive: true });
+
+    renderer.domElement.addEventListener('touchend', () => { isDragging = false; });
     
     renderer.domElement.addEventListener('wheel', (e) => {
       e.preventDefault();
-      targetCameraDistance += e.deltaY * 0.25;
-      targetCameraDistance = Math.max(40, Math.min(1200, targetCameraDistance));
+      targetCameraDistance += e.deltaY * 0.28;
+      targetCameraDistance = Math.max(35, Math.min(1300, targetCameraDistance));
     }, { passive: false });
     
-    let clickStartPos = { x: 0, y: 0 };
-    renderer.domElement.addEventListener('mousedown', (e) => { clickStartPos = { x: e.clientX, y: e.clientY }; });
-    
     renderer.domElement.addEventListener('click', (e) => {
-      const dragDistance = Math.sqrt(Math.pow(e.clientX - clickStartPos.x, 2) + Math.pow(e.clientY - clickStartPos.y, 2));
-      if (dragDistance > 5) return;
+      const dragDistance = Math.hypot(e.clientX - clickStartPos.x, e.clientY - clickStartPos.y);
+      if (dragDistance > 6) return;
       
       mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
       mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
@@ -508,21 +716,17 @@
       const intersects = raycaster.intersectObjects(Object.values(bodies));
       
       if (intersects.length > 0) {
-        const intersected = intersects[0].object;
-        selectedBody = intersected.userData.key;
+        selectedBody = intersects[0].object.userData.key;
         updateInfoPanel();
         focusOnBody(selectedBody);
       }
     });
     
     function focusOnBody(bodyKey) {
-      const body = bodies[bodyKey];
       const data = celestialData[bodyKey];
-      targetCameraTarget.copy(body.position);
-      
-      if (bodyKey === 'sun') targetCameraDistance = 220;
-      else if (bodyKey === 'moon') targetCameraDistance = 45;
-      else targetCameraDistance = data.radius * 8;
+      if (bodyKey === 'sun') targetCameraDistance = 240;
+      else if (bodyKey === 'moon') targetCameraDistance = 38;
+      else targetCameraDistance = data.radius * 7.5;
     }
     
     function updateInfoPanel() {
@@ -536,6 +740,17 @@
       
       document.querySelectorAll('.planet-button').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.body === selectedBody);
+      });
+
+      // 選択中の軌道ラインをハイライト
+      Object.keys(orbits).forEach(k => {
+        if (k === selectedBody) {
+          orbits[k].material.color.setHex(0x03dac6);
+          orbits[k].material.opacity = 0.85;
+        } else {
+          orbits[k].material.color.setHex(0x3f4257);
+          orbits[k].material.opacity = 0.3;
+        }
       });
     }
     
@@ -566,7 +781,7 @@
       });
     });
     
-    // 🐈 宇宙科学クイズデータ（ちょっと猫要素ブレンド）
+    // 🐈 宇宙科学クイズデータ
     const quizQuestions = [
       { question: '太陽系で最も大きくて、もし猫が着陸したら一瞬でつぶれちゃうほど重力が強い惑星はどれ？', answers: ['木星', '土星', '地球', '火星'], correct: 0, explanation: '木星は太陽系最大の惑星で、直径は地球の約11倍。重力も地球の2.4倍以上あります！' },
       { question: '地球が太陽の周りをぐるっと1周する「公転周期」はどれくらい？', answers: ['365.25日', '687日', '27.3日', '29.46年'], correct: 0, explanation: '地球の公転周期は365.25日です。この0.25日分のズレを調整するために4年に1度「うるう年」があります。' },
@@ -587,7 +802,7 @@
       quizActive = true;
       currentQuestionIndex = 0;
       score = 0;
-      document.getElementById('score-display').textContent = '';
+      document.getElementById('score-display').innerHTML = '';
       document.getElementById('start-challenge').disabled = true;
       showQuestion();
     }
@@ -603,7 +818,8 @@
       
       container.innerHTML = `
         <div class="question-box">
-          <div class="question-text">ミッション 【${currentQuestionIndex + 1}】<br>${question.question}</div>
+          <div class="q-progress">MISSION ${currentQuestionIndex + 1} / ${quizQuestions.length}</div>
+          <div class="question-text">${question.question}</div>
           ${question.answers.map((answer, index) => `
             <button class="answer-button" data-index="${index}">${answer}</button>
           `).join('')}
@@ -639,7 +855,15 @@
       setTimeout(() => {
         currentQuestionIndex++;
         showQuestion();
-      }, 3500);
+      }, 3200);
+    }
+
+    function copySecretCode() {
+      navigator.clipboard.writeText("SHINY456").then(() => {
+        const btn = document.getElementById('copy-secret-btn');
+        btn.textContent = "✅ コピー済";
+        setTimeout(() => btn.textContent = "📋 コピー", 2000);
+      });
     }
     
     function endQuiz() {
@@ -648,23 +872,40 @@
       
       const percentage = Math.round((score / quizQuestions.length) * 100);
       let msg = '';
-      if (percentage >= 80) msg = '🎉 素晴らしい！一流の宇宙ニャン科学者だ！🐾';
+      if (percentage === 100) msg = '👑 パーフェクト！伝説の宇宙ニャン科学者だ！🐾';
+      else if (percentage >= 80) msg = '🎉 素晴らしい！一流の宇宙科学者だ！';
       else if (percentage >= 50) msg = '👍 合格ライン突破！よく頑張ったね！';
       else msg = '📚 もう一度天体を調査してリベンジしよう！';
-      
-      document.getElementById('score-display').innerHTML = `ミッションリポート<br>スコア: <span style="color:#ff007f;">${score} / ${quizQuestions.length}</span> (${percentage}%)<br>${msg}`;
-      
-      // クエストクリアコードの発行（すべて正解なら隠しコード）
-      if(score === quizQuestions.length) {
-         document.getElementById('score-display').innerHTML += `<br><span style="color:gold; font-size:12px;">🔑 図鑑コード：【 <b>SHINY456</b> 】</span>`;
+
+      let secretHtml = '';
+      if (score === quizQuestions.length) {
+        secretHtml = `
+          <div class="secret-code-card">
+            <span style="font-size:10px; color:#aaa;">PERFECT REWARD CODE</span>
+            <span class="secret-code-val">SHINY456</span>
+            <div class="mini-action-row">
+              <button class="mini-btn" id="copy-secret-btn" onclick="copySecretCode()">📋 コピー</button>
+              <a href="rika_game_collection.html" class="mini-btn" style="border-color:var(--pink); color:var(--pink);">🎴 図鑑へ</a>
+            </div>
+          </div>
+        `;
       }
+      
+      document.getElementById('score-display').innerHTML = `
+        <div>MISSION REPORT</div>
+        <div style="font-family:'Orbitron',sans-serif; font-size:20px; color:var(--green); margin:4px 0;">
+          ${score} / ${quizQuestions.length} (${percentage}%)
+        </div>
+        <div style="font-size:12.5px; color:#cbd5e1;">${msg}</div>
+        ${secretHtml}
+      `;
 
       document.getElementById('start-challenge').disabled = false;
       document.getElementById('start-challenge').textContent = "もう一度挑戦する";
       quizActive = false;
     }
     
-    // アニメーションループ（公転・自転計算）
+    // アニメーションループ（公転・自転・カメラ追尾）
     let runTime = 0;
     
     function animate() {
@@ -689,9 +930,12 @@
         body.rotation.y += data.rotationSpeed * timeSpeed;
       });
       
-      // カメラ補間（スムーズ追従）
-      cameraDistance += (targetCameraDistance - cameraDistance) * 0.05;
-      cameraTarget.lerp(targetCameraTarget, 0.05);
+      // 選択中の天体を常に滑らかに追尾
+      const activeBodyMesh = bodies[selectedBody];
+      if (activeBodyMesh) {
+        cameraTarget.lerp(activeBodyMesh.position, 0.08);
+      }
+      cameraDistance += (targetCameraDistance - cameraDistance) * 0.08;
       
       const x = cameraTarget.x + Math.sin(cameraRotation.theta) * Math.sin(cameraRotation.phi) * cameraDistance;
       const y = cameraTarget.y + Math.cos(cameraRotation.phi) * cameraDistance;

@@ -3,9 +3,22 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select=none">
-    <title>元素インベーダー - ランダム選抜版</title>
+    <title>リカゲーム - STAGE 02：元素記号シューター</title>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght=700;900&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@700;900&family=Orbitron:wght@700;900&display=swap');
+
+        :root {
+            --bg-dark: #090a0d;
+            --panel-bg: #13141b;
+            --pink: #ff007f;
+            --pink-glow: rgba(255, 0, 127, 0.5);
+            --cyan: #03dac6;
+            --cyan-glow: rgba(3, 218, 198, 0.45);
+            --green: #00ff66;
+            --gold: #ffd700;
+            --text-main: #ffffff;
+            --text-muted: #8a8d9f;
+        }
 
         * {
             box-sizing: border-box;
@@ -15,112 +28,219 @@
 
         body {
             font-family: 'Noto Sans JP', sans-serif;
-            background-color: #0b0c10;
-            color: #ffffff;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: flex-start;
-            min-height: 100vh;
-            height: 100vh;
-            padding: 10px;
+            justify-content: space-between;
+            height: 100dvh;
+            padding: 10px 12px 14px;
             overflow: hidden;
+            position: relative;
         }
 
+        /* ポータル共通の走査線＋ネオン背景 */
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background: 
+                radial-gradient(circle at 50% 20%, rgba(255, 0, 127, 0.1) 0%, transparent 60%),
+                linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.35) 50%);
+            background-size: 100% 100%, 100% 4px;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* ヘッダー（戻るボタン付き） */
         .header-area {
-            text-align: center;
-            margin-bottom: 5px;
+            max-width: 520px;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
             flex-shrink: 0;
         }
 
+        .back-btn {
+            background: var(--panel-bg);
+            border: 1px solid #3f4257;
+            color: #fff;
+            padding: 5px 12px;
+            font-size: 12px;
+            font-weight: 700;
+            border-radius: 6px;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+        .back-btn:hover {
+            border-color: var(--pink);
+            color: var(--pink);
+        }
+
+        .title-group {
+            text-align: center;
+        }
+
         h1 {
-            font-size: 20px;
+            font-size: 18px;
             font-weight: 900;
-            color: #ff007f;
-            text-shadow: 0 0 10px rgba(255, 0, 127, 0.6);
-            letter-spacing: 1px;
+            color: #fff;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px var(--pink-glow);
         }
 
         .stage-title {
-            color: #03dac6;
-            font-size: 11px;
-            font-weight: bold;
+            font-family: 'Orbitron', sans-serif;
+            color: var(--cyan);
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
         }
 
+        .typing-indicator {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
+            color: var(--gold);
+            background: rgba(255, 215, 0, 0.1);
+            border: 1px solid rgba(255, 215, 0, 0.4);
+            padding: 3px 8px;
+            border-radius: 4px;
+            min-width: 54px;
+            text-align: center;
+        }
+
+        /* ゲームフィールド */
         .game-container {
-            max-width: 500px;
+            max-width: 520px;
             width: 100%;
             flex: 1;
-            min-height: 280px;
-            background: #111217;
-            border: 3px solid #2a2b36;
-            border-radius: 12px 12px 0 0;
+            min-height: 260px;
+            background: radial-gradient(circle at 50% 80%, #161822 0%, #0b0c10 100%);
+            border: 2px solid #2a2b36;
+            border-bottom: none;
+            border-radius: 14px 14px 0 0;
             position: relative;
             overflow: hidden;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.7);
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.8);
         }
 
+        /* 画面シェイク演出 */
+        .shake {
+            animation: screenShake 0.25s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        @keyframes screenShake {
+            10%, 90% { transform: translate3d(-2px, 0, 0); }
+            20%, 80% { transform: translate3d(3px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+
+        /* HUDステータス */
         .hud {
             position: absolute;
             top: 0; left: 0; width: 100%;
-            padding: 8px 12px;
+            padding: 8px 14px;
             display: flex;
             justify-content: space-between;
+            align-items: center;
             font-size: 12px;
-            font-weight: bold;
-            background: rgba(22, 23, 30, 0.85);
+            font-weight: 900;
+            background: rgba(19, 20, 27, 0.9);
             border-bottom: 1px solid #2a2b36;
             z-index: 8;
         }
-        .score-box { color: #00f0ff; }
-        .life-box { color: #ff007f; }
+        .score-box { color: var(--cyan); font-family: 'Orbitron', 'Noto Sans JP', sans-serif; }
+        .combo-box { color: var(--gold); font-family: 'Orbitron', sans-serif; font-size: 11px; }
+        .life-box { color: var(--pink); letter-spacing: 2px; }
 
+        /* 敵インベーダー */
         .invader {
             position: absolute;
-            background: rgba(255, 0, 127, 0.1);
-            border: 2px solid #ff007f;
+            background: linear-gradient(135deg, rgba(35, 16, 28, 0.95), rgba(18, 19, 26, 0.95));
+            border: 2px solid var(--pink);
             color: #ffffff;
-            padding: 4px 8px;
-            border-radius: 6px;
+            padding: 5px 12px;
+            border-radius: 8px;
             font-weight: 900;
-            font-size: 12px;
+            font-size: 13px;
             white-space: nowrap;
-            box-shadow: 0 0 8px rgba(255, 0, 127, 0.4);
+            box-shadow: 0 0 12px var(--pink-glow);
             transform: translateX(-50%);
             z-index: 3;
+            transition: transform 0.1s;
+        }
+        .invader::before {
+            content: "▼";
+            position: absolute;
+            bottom: -11px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 8px;
+            color: var(--pink);
         }
 
+        /* 巨大ボス */
         .boss-invader {
             position: absolute;
-            top: 45px; left: 50%;
+            top: 48px; left: 50%;
             transform: translateX(-50%);
-            width: 160px;
-            height: 80px;
-            background: radial-gradient(circle, #251221 0%, #111217 100%);
-            border: 3px dashed #ff007f;
+            width: 190px;
+            height: 92px;
+            background: radial-gradient(circle, #301025 0%, #111217 100%);
+            border: 3px solid var(--pink);
             border-radius: 50%;
-            box-shadow: 0 0 25px rgba(255, 0, 127, 0.8);
+            box-shadow: 0 0 30px var(--pink-glow), inset 0 0 15px var(--pink-glow);
             display: none;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             z-index: 4;
-            animation: bossFloat 4s ease-in-out infinite alternate;
+            animation: bossFloat 3s ease-in-out infinite alternate;
         }
 
         @keyframes bossFloat {
-            0% { transform: translateX(-50%) translateY(0); }
-            100% { transform: translateX(-50%) translateY(10px); }
+            0% { transform: translateX(-50%) translateY(0) scale(1); }
+            100% { transform: translateX(-50%) translateY(8px) scale(1.03); }
         }
 
-        .boss-name { font-size: 14px; font-weight: 900; color: #fff; text-shadow: 0 0 8px #ff007f; margin-bottom: 4px; }
-        .boss-hp-bar { width: 100px; height: 6px; background: #333; border-radius: 3px; overflow: hidden; }
-        .boss-hp-fill { width: 100%; height: 100%; background: #ff007f; }
+        .boss-label {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 9px;
+            color: var(--pink);
+            letter-spacing: 2px;
+            margin-bottom: 2px;
+        }
+        .boss-name {
+            font-size: 16px;
+            font-weight: 900;
+            color: #fff;
+            text-shadow: 0 0 10px var(--pink);
+            margin-bottom: 6px;
+        }
+        .boss-hp-bar {
+            width: 120px;
+            height: 7px;
+            background: #222;
+            border-radius: 4px;
+            overflow: hidden;
+            border: 1px solid #444;
+        }
+        .boss-hp-fill {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, var(--pink), #ff66b2);
+            transition: width 0.25s ease;
+        }
 
+        /* 防衛ライン＆レーザー砲台 */
         .laser-line {
             position: absolute;
-            bottom: 25px; left: 0; width: 100%; height: 2px;
-            background: #03dac6; box-shadow: 0 0 8px #03dac6;
+            bottom: 28px; left: 0; width: 100%; height: 2px;
+            background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+            box-shadow: 0 0 10px var(--cyan);
             z-index: 2;
         }
 
@@ -128,47 +248,65 @@
             position: absolute;
             bottom: 0; left: 50%;
             transform: translateX(-50%);
-            width: 36px; height: 25px;
-            background: #03dac6;
-            border-radius: 6px 6px 0 0;
+            width: 42px; height: 26px;
+            background: linear-gradient(to top, #028a7e, var(--cyan));
+            border-radius: 8px 8px 0 0;
+            box-shadow: 0 0 15px var(--cyan-glow);
             z-index: 5;
         }
         .cannon-barrel {
             position: absolute;
-            top: -10px; left: 14px;
-            width: 8px; height: 12px;
-            background: #03dac6;
+            top: -12px; left: 50%;
+            margin-left: -4px;
+            width: 8px; height: 14px;
+            background: #fff;
             border-radius: 3px 3px 0 0;
+            transform-origin: bottom center;
+            transition: transform 0.1s ease-out;
         }
 
+        /* 斜めにも撃てるレーザービーム */
         .laser-beam {
             position: absolute;
+            bottom: 26px;
+            left: 50%;
             width: 4px;
-            background: linear-gradient(to top, #00ff66, #fff);
-            box-shadow: 0 0 10px #00ff66;
+            background: linear-gradient(to top, var(--cyan), #ffffff);
+            box-shadow: 0 0 12px var(--green), 0 0 20px var(--cyan);
+            transform-origin: bottom center;
             z-index: 6;
-            transform: translateX(-50%);
-            animation: beamShoot 0.2s ease-out forwards;
+            pointer-events: none;
+            animation: beamFade 0.22s ease-out forwards;
         }
 
-        @keyframes beamShoot {
-            0% { height: 0; bottom: 25px; opacity: 1; }
-            100% { height: 100%; bottom: 25px; opacity: 0; }
+        @keyframes beamFade {
+            0% { opacity: 1; width: 5px; }
+            100% { opacity: 0; width: 1px; }
         }
 
-        /* ⌨️ JavaScriptでボタンが自動生成される2段キーボードパネル */
+        /* 爆発パーティクル */
+        .particle {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 7;
+        }
+
+        /* ⌨️ 2段キーボードパネル */
         .keyboard-panel {
-            max-width: 500px;
+            max-width: 520px;
             width: 100%;
-            background: #16171e;
-            border: 3px solid #2a2b36;
-            border-top: none;
-            border-radius: 0 0 12px 12px;
+            background: var(--panel-bg);
+            border: 2px solid #2a2b36;
+            border-radius: 0 0 14px 14px;
             padding: 10px;
             display: flex;
             flex-direction: column;
-            gap: 6px;
+            gap: 8px;
             flex-shrink: 0;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
         }
 
         .keyboard-row {
@@ -180,61 +318,152 @@
 
         .key-btn {
             flex: 1;
-            height: 44px;
-            background: #20222b;
-            border: 2px solid #3f4257;
+            height: 46px;
+            background: linear-gradient(180deg, #232530 0%, #181922 100%);
+            border: 1px solid #3f4257;
+            border-bottom: 3px solid #111217;
             color: #ffffff;
-            font-size: 13px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 14px;
             font-weight: 900;
-            border-radius: 6px;
+            border-radius: 8px;
             cursor: pointer;
             display: flex;
             align-items: center;
             justify-content: center;
             touch-action: manipulation;
+            transition: all 0.08s;
         }
-        .key-btn:active {
-            border-color: #03dac6;
-            color: #03dac6;
-            background: #152528;
-            transform: scale(0.95);
+        .key-btn:hover {
+            border-color: var(--cyan);
+            color: var(--cyan);
+        }
+        .key-btn:active, .key-btn.pressed {
+            border-color: var(--pink);
+            color: var(--pink);
+            background: #271322;
+            transform: translateY(2px);
+            border-bottom-width: 1px;
         }
 
+        /* オーバーレイ画面 */
         .overlay-screen {
             position: absolute;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(11, 12, 16, 0.95);
+            inset: 0;
+            background: rgba(9, 10, 13, 0.94);
+            backdrop-filter: blur(4px);
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             z-index: 10;
-            padding: 15px;
+            padding: 20px;
             text-align: center;
         }
 
-        .screen-title { font-size: 20px; font-weight: 900; color: #00f0ff; margin-bottom: 10px; }
-        .screen-desc { font-size: 12px; color: #aaa; line-height: 1.5; margin-bottom: 15px; max-width: 360px; }
-        .start-btn {
-            background: #ff007f; color: white; border: none; padding: 10px 30px;
-            font-size: 14px; font-weight: bold; border-radius: 4px; cursor: pointer;
+        .screen-title {
+            font-size: 22px;
+            font-weight: 900;
+            color: var(--cyan);
+            margin-bottom: 12px;
+            letter-spacing: 1px;
+            text-shadow: 0 0 12px var(--cyan-glow);
         }
+        .screen-desc {
+            font-size: 13px;
+            color: #cbd5e1;
+            line-height: 1.6;
+            margin-bottom: 18px;
+            max-width: 380px;
+        }
+
+        /* クリアコードボックス */
+        .code-reward-box {
+            background: #13141b;
+            border: 2px dashed var(--gold);
+            border-radius: 10px;
+            padding: 12px 20px;
+            margin-bottom: 18px;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+        .reward-code-text {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 20px;
+            font-weight: 900;
+            color: var(--gold);
+            letter-spacing: 3px;
+        }
+        .copy-btn {
+            background: #252631;
+            color: #fff;
+            border: 1px solid var(--gold);
+            padding: 5px 14px;
+            font-size: 11px;
+            font-weight: bold;
+            border-radius: 20px;
+            cursor: pointer;
+        }
+        .copy-btn:hover { background: var(--gold); color: #000; }
+
+        .btn-row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .start-btn {
+            background: var(--pink);
+            color: white;
+            border: none;
+            padding: 12px 28px;
+            font-size: 14px;
+            font-weight: 900;
+            border-radius: 8px;
+            cursor: pointer;
+            letter-spacing: 1px;
+            box-shadow: 0 4px 15px var(--pink-glow);
+            transition: transform 0.15s;
+        }
+        .start-btn:hover { transform: translateY(-2px); background: #e60072; }
+
+        .portal-link-btn {
+            background: #1e202b;
+            color: var(--cyan);
+            border: 1px solid var(--cyan);
+            padding: 12px 20px;
+            font-size: 13px;
+            font-weight: 900;
+            border-radius: 8px;
+            text-decoration: none;
+            display: none;
+        }
+        .portal-link-btn:hover { background: rgba(3, 218, 198, 0.15); }
     </style>
 </head>
 <body>
 
     <div class="header-area">
-        <h1>元素インベーダー</h1>
-        <div class="stage-title">STAGE 05：ELEMENT SHOOTER</div>
+        <a href="index.html" class="back-btn">◀ ポータル</a>
+        <div class="title-group">
+            <h1>元素記号シューター</h1>
+            <div class="stage-title">STAGE 02：ELEMENT DEFENDER</div>
+        </div>
+        <div class="typing-indicator" id="key-buffer">KEY: --</div>
     </div>
 
     <div class="game-container" id="game-zone">
         <div class="hud">
-            <div class="score-box" id="hud-task">撃破数: <span id="txt-score">0</span> / 8</div>
-            <div class="life-box">シールド: <span id="txt-life">♥♥♥</span></div>
+            <div class="score-box" id="hud-task">TARGET: <span id="txt-score">0</span> / 8</div>
+            <div class="combo-box" id="txt-combo">COMBO: 0</div>
+            <div class="life-box">SHIELD: <span id="txt-life">♥♥♥</span></div>
         </div>
 
         <div class="boss-invader" id="boss-unit">
+            <div class="boss-label">CORE ELEMENT</div>
             <div class="boss-name" id="boss-target-name">？？？</div>
             <div class="boss-hp-bar"><div class="boss-hp-fill" id="boss-hp-core"></div></div>
         </div>
@@ -242,15 +471,15 @@
         <div class="laser-line"></div>
         
         <div class="cannon-turret" id="player-cannon">
-            <div class="cannon-barrel"></div>
+            <div class="cannon-barrel" id="cannon-barrel"></div>
         </div>
 
         <div class="overlay-screen" id="start-screen">
             <div class="screen-title">元素防衛ミッション</div>
             <div class="screen-desc">
-                迫り来る「元素名」に対応する「元素記号」を撃て！<br>
-                全30種類の候補から、<b>毎回10種類がランダムに選出</b>されるぞ。<br>
-                通常形態を8体倒すと現れる【巨大元素コア（ボス）】を爆砕せよ！
+                降下する「元素名」に対応する「元素記号」を撃ち抜け！<br>
+                全30種から<b>毎回10種類がランダム選出</b>される。<br>
+                8体撃破で出現する【巨大元素コア】を破壊すれば任務完了だ！
             </div>
             <button class="start-btn" onclick="startGame()">ミッション開始</button>
         </div>
@@ -258,7 +487,17 @@
         <div class="overlay-screen" id="gameover-screen" style="display: none;">
             <div class="screen-title" id="gameover-title">結果</div>
             <div class="screen-desc" id="gameover-desc">説明文</div>
-            <button class="start-btn" onclick="startGame()">再挑戦する</button>
+            
+            <div class="code-reward-box" id="reward-box">
+                <span style="font-size:11px; color:#aaa;">ACCESS CODE UNLOCKED</span>
+                <div class="reward-code-text">ELEMENT456</div>
+                <button class="copy-btn" id="copy-btn" onclick="copyRewardCode()">📋 コードをコピー</button>
+            </div>
+
+            <div class="btn-row">
+                <button class="start-btn" onclick="startGame()">再挑戦する</button>
+                <a href="rika_game_collection.html" class="portal-link-btn" id="collection-link">🎴 コレクションへ</a>
+            </div>
         </div>
     </div>
 
@@ -268,7 +507,6 @@
     </div>
 
     <script>
-        // 🧪 1〜20番の元素データ
         const PERIODIC_1_20 = [
             { name: "水素", symbol: "H" }, { name: "ヘリウム", symbol: "He" }, { name: "リチウム", symbol: "Li" }, { name: "ベリリウム", symbol: "Be" },
             { name: "ホウ素", symbol: "B" }, { name: "炭素", symbol: "C" }, { name: "窒素", symbol: "N" }, { name: "酸素", symbol: "O" },
@@ -277,45 +515,55 @@
             { name: "塩素", symbol: "Cl" }, { name: "アルゴン", symbol: "Ar" }, { name: "カリウム", symbol: "K" }, { name: "カルシウム", symbol: "Ca" }
         ];
 
-        // 🪙 中学理科で登場する有名な重要金属元素データ
         const FAMOUS_METALS = [
             { name: "鉄", symbol: "Fe" }, { name: "銅", symbol: "Cu" }, { name: "亜鉛", symbol: "Zn" }, { name: "銀", symbol: "Ag" },
             { name: "バリウム", symbol: "Ba" }, { name: "金", symbol: "Au" }, { name: "白金", symbol: "Pt" }, { name: "水銀", symbol: "Hg" },
             { name: "鉛", symbol: "Pb" }, { name: "マンガン", symbol: "Mn" }
         ];
 
-        // 今回のバトルで使われる選抜メンバー（10種）
         let activeElementsPool = [];
-
         let score = 0;
+        let combo = 0;
+        let maxCombo = 0;
         let lives = 3;
         let gameActive = false;
         let isBossPhase = false;
         
         let activeInvaders = [];
-        let bossMaxHp = 5;
+        const bossMaxHp = 5;
         let bossHp = 5;
         let bossCurrentElement = null;
 
         let spawnInterval = null;
         let gameLoopInterval = null;
 
+        // PCキーボード2文字入力用バッファ
+        let keyBuffer = "";
+        let bufferTimeout = null;
+
         function startGame() {
             score = 0;
+            combo = 0;
+            maxCombo = 0;
             lives = 3;
             gameActive = true;
             isBossPhase = false;
-            bossHp = 5;
+            bossHp = bossMaxHp;
+            keyBuffer = "";
+            updateBufferDisplay();
 
-            // 💡 【新機能】1〜20番＋有名金属から毎回ランダムに10種類をセット
             selectRandomElements();
             buildDynamicKeyboard();
 
             document.getElementById('start-screen').style.display = 'none';
             document.getElementById('gameover-screen').style.display = 'none';
+            document.getElementById('reward-box').style.display = 'none';
+            document.getElementById('collection-link').style.display = 'none';
             document.getElementById('boss-unit').style.display = 'none';
-            document.getElementById('hud-task').innerHTML = "撃破数: <span id='txt-score'>0</span> / 8";
-            document.getElementById('txt-score').innerText = score;
+            
+            document.getElementById('hud-task').innerHTML = "TARGET: <span id='txt-score'>0</span> / 8";
+            document.getElementById('cannon-barrel').style.transform = 'rotate(0deg)';
+            updateComboDisplay();
             updateLifeDisplay();
 
             activeInvaders.forEach(inv => inv.element.remove());
@@ -324,182 +572,268 @@
             clearInterval(spawnInterval);
             clearInterval(gameLoopInterval);
             
-            spawnInterval = setInterval(spawnInvader, 2300);
-            gameLoopInterval = setInterval(updateGame, 50);
+            spawnInterval = setInterval(spawnInvader, 2200);
+            gameLoopInterval = setInterval(updateGame, 40);
 
             spawnInvader();
         }
 
-        // 🎲 元素プールから10個をランダム抽出し、キーボード用に並び替える
         function selectRandomElements() {
-            // すべての候補を合体
-            let allCandidates = [...PERIODIC_1_20, ...FAMOUS_METALS];
-            // 完全シャッフル
+            const allCandidates = [...PERIODIC_1_20, ...FAMOUS_METALS];
             allCandidates.sort(() => Math.random() - 0.5);
-            // 先頭から10個を今回のプールに決定
             activeElementsPool = allCandidates.slice(0, 10);
         }
 
-        // ⌨️ 抽出された10個の元素を上段5個・下段5個に綺麗にマッピング生成
         function buildDynamicKeyboard() {
             const row1 = document.getElementById('row-1');
             const row2 = document.getElementById('row-2');
             row1.innerHTML = "";
             row2.innerHTML = "";
 
-            // アルファベット順（または記号順）に見やすく並び替えて配置
-            let sortedPool = [...activeElementsPool].sort((a, b) => a.symbol.localeCompare(b.symbol));
+            const sortedPool = [...activeElementsPool].sort((a, b) => a.symbol.localeCompare(b.symbol));
 
-            for (let i = 0; i < sortedPool.length; i++) {
-                const item = sortedPool[i];
+            sortedPool.forEach((item, i) => {
                 const btn = document.createElement('button');
                 btn.className = 'key-btn';
+                btn.id = 'btn-' + item.symbol;
                 btn.innerText = item.symbol;
-                btn.onclick = function() { pressKey(item.symbol); };
+                btn.onclick = () => pressKey(item.symbol);
 
-                if (i < 5) {
-                    row1.appendChild(btn);
-                } else {
-                    row2.appendChild(btn);
-                }
-            }
+                if (i < 5) row1.appendChild(btn);
+                else row2.appendChild(btn);
+            });
         }
 
         function spawnInvader() {
             if (!gameActive || isBossPhase) return;
 
-            // 今回選ばれた10種類の中からランダムに敵を発生させる
             const data = activeElementsPool[Math.floor(Math.random() * activeElementsPool.length)];
             const div = document.createElement('div');
             div.className = 'invader';
             div.innerText = data.name;
             
             const gameZone = document.getElementById('game-zone');
-            const randomX = Math.floor(Math.random() * (gameZone.offsetWidth - 100)) + 50;
+            const randomX = Math.floor(Math.random() * (gameZone.offsetWidth - 110)) + 55;
             
             div.style.left = randomX + 'px';
-            div.style.top = '40px';
+            div.style.top = '42px';
             gameZone.appendChild(div);
 
             activeInvaders.push({
-                element: div, name: data.name, symbol: data.symbol, y: 40, x: randomX
+                element: div, name: data.name, symbol: data.symbol, y: 42, x: randomX
             });
         }
 
         function updateGame() {
             if (!gameActive) return;
 
+            const gameZone = document.getElementById('game-zone');
+
             if (!isBossPhase) {
-                let speed = 1.2 + (score * 0.15);
+                const speed = 1.0 + (score * 0.12);
                 for (let i = activeInvaders.length - 1; i >= 0; i--) {
-                    let inv = activeInvaders[i];
+                    const inv = activeInvaders[i];
                     inv.y += speed;
                     inv.element.style.top = inv.y + 'px';
 
-                    if (inv.y >= (document.getElementById('game-zone').offsetHeight - 45)) { 
+                    if (inv.y >= (gameZone.offsetHeight - 48)) { 
+                        createExplosion(inv.x, inv.y, '#ff007f');
                         inv.element.remove();
                         activeInvaders.splice(i, 1);
+                        resetCombo();
                         reduceLife();
                     }
                 }
             } else {
-                let bossUnit = document.getElementById('boss-unit');
-                let currentTop = parseFloat(bossUnit.style.top || 50);
-                currentTop += 0.18; // ボスの接近速度を少しアップ
+                const bossUnit = document.getElementById('boss-unit');
+                let currentTop = parseFloat(bossUnit.style.top || 48);
+                currentTop += 0.15;
                 bossUnit.style.top = currentTop + 'px';
 
-                if (currentTop >= (document.getElementById('game-zone').offsetHeight - 140)) {
+                if (currentTop >= (gameZone.offsetHeight - 140)) {
                     endGame(false);
                 }
             }
         }
 
-        function createLaserEffect(targetX) {
+        // 砲台からターゲット座標へ斜めにレーザーを撃つ演出
+        function fireLaserTo(targetX, targetY, isHit) {
             const gameZone = document.getElementById('game-zone');
+            const startX = gameZone.offsetWidth / 2;
+            const startY = gameZone.offsetHeight - 26;
+
+            const dx = targetX - startX;
+            const dy = targetY - startY;
+            const distance = Math.hypot(dx, dy);
+            const angleDeg = Math.atan2(dx, -dy) * (180 / Math.PI);
+
+            // 砲身の向きを回転
+            document.getElementById('cannon-barrel').style.transform = `rotate(${angleDeg}deg)`;
+
             const beam = document.createElement('div');
             beam.className = 'laser-beam';
-            beam.style.left = targetX + 'px';
+            beam.style.height = distance + 'px';
+            beam.style.transform = `translateX(-50%) rotate(${angleDeg}deg)`;
+            if (!isHit) {
+                beam.style.background = 'linear-gradient(to top, #ff007f, #ff80bf)';
+                beam.style.boxShadow = '0 0 10px #ff007f';
+            }
             gameZone.appendChild(beam);
-            setTimeout(() => { beam.remove(); }, 200);
+            setTimeout(() => beam.remove(), 220);
+        }
+
+        // 爆発パーティクル生成
+        function createExplosion(x, y, color) {
+            const gameZone = document.getElementById('game-zone');
+            for (let i = 0; i < 12; i++) {
+                const p = document.createElement('div');
+                p.className = 'particle';
+                p.style.left = x + 'px';
+                p.style.top = y + 'px';
+                p.style.background = color;
+                p.style.boxShadow = `0 0 8px ${color}`;
+                gameZone.appendChild(p);
+
+                const angle = (Math.PI * 2 * i) / 12;
+                const velocity = 25 + Math.random() * 35;
+                const tx = Math.cos(angle) * velocity;
+                const ty = Math.sin(angle) * velocity;
+
+                p.animate([
+                    { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+                    { transform: `translate(${tx}px, ${ty}px) scale(0)`, opacity: 0 }
+                ], {
+                    duration: 380,
+                    easing: 'ease-out'
+                }).onfinish = () => p.remove();
+            }
+        }
+
+        function triggerShake() {
+            const zone = document.getElementById('game-zone');
+            zone.classList.remove('shake');
+            void zone.offsetWidth;
+            zone.classList.add('shake');
         }
 
         function pressKey(symbol) {
             if (!gameActive) return;
+
+            // ボタン発光フィードバック
+            const btnEl = document.getElementById('btn-' + symbol);
+            if (btnEl) {
+                btnEl.classList.add('pressed');
+                setTimeout(() => btnEl.classList.remove('pressed'), 120);
+            }
+
+            const gameZone = document.getElementById('game-zone');
 
             if (!isBossPhase) {
                 let targetIndex = -1;
                 let highestY = -1;
 
                 for (let i = 0; i < activeInvaders.length; i++) {
-                    if (activeInvaders[i].symbol === symbol) {
-                        if (activeInvaders[i].y > highestY) {
-                            highestY = activeInvaders[i].y;
-                            targetIndex = i;
-                        }
+                    if (activeInvaders[i].symbol === symbol && activeInvaders[i].y > highestY) {
+                        highestY = activeInvaders[i].y;
+                        targetIndex = i;
                     }
                 }
 
                 if (targetIndex !== -1) {
-                    let target = activeInvaders[targetIndex];
-                    createLaserEffect(target.x);
+                    const target = activeInvaders[targetIndex];
+                    fireLaserTo(target.x, target.y + 12, true);
+                    createExplosion(target.x, target.y + 12, '#00ff66');
                     
                     target.element.style.background = "#00ff66";
                     target.element.style.borderColor = "#00ff66";
+                    target.element.style.color = "#000";
                     target.element.innerText = "💥 " + target.symbol;
+                    
                     activeInvaders.splice(targetIndex, 1);
                     score++;
+                    combo++;
+                    if (combo > maxCombo) maxCombo = combo;
+                    
                     document.getElementById('txt-score').innerText = score;
-                    setTimeout(() => { target.element.remove(); }, 150);
+                    updateComboDisplay();
+                    setTimeout(() => target.element.remove(), 140);
 
                     if (score >= 8) {
-                        startBossPhase();
+                        setTimeout(startBossPhase, 300);
                     }
                 } else {
-                    createLaserEffect(document.getElementById('game-zone').offsetWidth / 2);
+                    // 空撃ちペナルティ（コンボリセット）
+                    fireLaserTo(gameZone.offsetWidth / 2, 40, false);
+                    resetCombo();
                 }
             } else {
-                createLaserEffect(document.getElementById('game-zone').offsetWidth / 2);
+                const bossUnit = document.getElementById('boss-unit');
+                const bossY = parseFloat(bossUnit.style.top || 48) + 45;
+
                 if (bossCurrentElement.symbol === symbol) {
+                    fireLaserTo(gameZone.offsetWidth / 2, bossY, true);
+                    createExplosion(gameZone.offsetWidth / 2, bossY, '#03dac6');
+                    triggerShake();
+
                     bossHp--;
+                    combo++;
+                    if (combo > maxCombo) maxCombo = combo;
+                    updateComboDisplay();
+
                     const hpPer = (bossHp / bossMaxHp) * 100;
                     document.getElementById('boss-hp-core').style.width = hpPer + '%';
 
                     if (bossHp <= 0) {
-                        endGame(true);
+                        createExplosion(gameZone.offsetWidth / 2, bossY, '#ffd700');
+                        setTimeout(() => endGame(true), 250);
                     } else {
                         generateBossWeakness();
                     }
                 } else {
+                    fireLaserTo(gameZone.offsetWidth / 2, bossY, false);
+                    resetCombo();
                     reduceLife();
                 }
             }
         }
 
         function startBossPhase() {
+            if (!gameActive) return;
             isBossPhase = true;
             clearInterval(spawnInterval);
             
             activeInvaders.forEach(inv => inv.element.remove());
             activeInvaders = [];
 
-            document.getElementById('hud-task').innerHTML = "BOSS CORE HP";
+            document.getElementById('hud-task').innerHTML = "<span style='color:#ff007f;'>BOSS CORE HP</span>";
 
             const bossUnit = document.getElementById('boss-unit');
             bossUnit.style.display = 'flex';
-            bossUnit.style.top = '50px';
+            bossUnit.style.top = '48px';
             document.getElementById('boss-hp-core').style.width = '100%';
 
             generateBossWeakness();
         }
 
         function generateBossWeakness() {
-            // ボスの弱点も、今回選抜された10種類の中から出題
             bossCurrentElement = activeElementsPool[Math.floor(Math.random() * activeElementsPool.length)];
             document.getElementById('boss-target-name').innerText = "【" + bossCurrentElement.name + "】";
         }
 
+        function resetCombo() {
+            combo = 0;
+            updateComboDisplay();
+        }
+
+        function updateComboDisplay() {
+            const el = document.getElementById('txt-combo');
+            el.innerText = `COMBO: ${combo}`;
+            el.style.transform = combo > 1 ? 'scale(1.15)' : 'scale(1)';
+        }
+
         function reduceLife() {
             lives--;
+            triggerShake();
             updateLifeDisplay();
             if (lives <= 0) {
                 endGame(false);
@@ -509,30 +843,60 @@
         function updateLifeDisplay() {
             let heartStr = "";
             for (let i = 0; i < lives; i++) heartStr += "♥";
-            if (heartStr === "") heartStr = "❌ 大破";
+            if (heartStr === "") heartStr = "DEAD";
             document.getElementById('txt-life').innerText = heartStr;
         }
 
-        // ⌨️ PC用：選ばれた10種にマッチする入力を動的にキャッチするようキー判定を最適化
-        document.addEventListener('keydown', function(event) {
+        function updateBufferDisplay() {
+            document.getElementById('key-buffer').innerText = keyBuffer ? `KEY: ${keyBuffer}` : "KEY: --";
+        }
+
+        // ⌨️ PC用：1文字・2文字両対応のインテリジェント入力
+        document.addEventListener('keydown', (event) => {
             if (!gameActive) return;
-            let pressedString = event.key; // 大文字小文字の組み合わせを柔軟に拾う
+            if (!/^[a-zA-Z]$/.test(event.key)) return;
 
-            // 画面内プールにある記号とキー入力（頭文字等）のマッチング
-            let matchedSymbol = null;
-            
-            // 入力されたアルファベットに部分一致、または完全一致する選抜記号があるかスキャン
-            activeElementsPool.forEach(item => {
-                if (item.symbol.toLowerCase() === pressedString.toLowerCase()) {
-                    matchedSymbol = item.symbol;
-                }
-            });
+            clearTimeout(bufferTimeout);
+            keyBuffer += event.key;
+            updateBufferDisplay();
 
-            // マッチする元素記号が見つかれば射撃！
-            if (matchedSymbol) {
-                pressKey(matchedSymbol);
+            // 2文字一致を優先チェック
+            const exactTwo = activeElementsPool.find(item => item.symbol.toLowerCase() === keyBuffer.toLowerCase());
+            if (exactTwo && keyBuffer.length === 2) {
+                pressKey(exactTwo.symbol);
+                keyBuffer = "";
+                updateBufferDisplay();
+                return;
+            }
+
+            // 1文字目が2文字元素の頭文字にもなり得るか判定
+            const oneCharMatch = activeElementsPool.find(item => item.symbol.toLowerCase() === keyBuffer.toLowerCase());
+            const potentialTwoChar = activeElementsPool.some(item => item.symbol.length === 2 && item.symbol.toLowerCase().startsWith(keyBuffer.toLowerCase()));
+
+            if (oneCharMatch && !potentialTwoChar) {
+                // 2文字候補がなければ即発射
+                pressKey(oneCharMatch.symbol);
+                keyBuffer = "";
+                updateBufferDisplay();
+            } else {
+                // 2文字目の入力を280msだけ待つ
+                bufferTimeout = setTimeout(() => {
+                    if (oneCharMatch) {
+                        pressKey(oneCharMatch.symbol);
+                    }
+                    keyBuffer = "";
+                    updateBufferDisplay();
+                }, 280);
             }
         });
+
+        function copyRewardCode() {
+            navigator.clipboard.writeText("ELEMENT456").then(() => {
+                const btn = document.getElementById('copy-btn');
+                btn.innerText = "✅ コピー完了！";
+                setTimeout(() => btn.innerText = "📋 コードをコピー", 2000);
+            });
+        }
 
         function endGame(isClear) {
             gameActive = false;
@@ -544,13 +908,16 @@
             const desc = document.getElementById('gameover-desc');
 
             if (isClear) {
+                const rank = (lives === 3 && maxCombo >= 12) ? "S (PERFECT)" : (lives >= 2 ? "A" : "B");
                 title.innerText = "🎉 惑星防衛大成功！";
                 title.style.color = "#00ff66";
-                desc.innerHTML = "巨大元素コアの爆砕に成功した！<br>君の圧倒的な科学技術力に敬意を表する！<br>クリアコードは【 <b>ELEMENT456</b> 】だ！";
+                desc.innerHTML = `巨大元素コアの爆砕に成功した！<br>評価ランク：<b>【 ${rank} 】</b>（最大コンボ: ${maxCombo}）<br>下のコードをコレクションルームで入力せよ！`;
+                document.getElementById('reward-box').style.display = 'flex';
+                document.getElementById('collection-link').style.display = 'inline-block';
             } else {
-                title.innerText = "💀 シールド大破 / ミッション失敗";
+                title.innerText = "💀 シールド大破 / 脱落";
                 title.style.color = "#ff007f";
-                desc.innerText = "元素インベーダー、あるいは巨大ボスの接近を許してしまった。復習して再び防衛線を構築せよ！";
+                desc.innerText = "元素コアの接近を許してしまった。元素記号を復習して再び防衛線を構築せよ！";
             }
             screen.style.display = 'flex';
         }

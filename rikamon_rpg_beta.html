@@ -2,180 +2,615 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>リカモンRPG - β版</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select: none">
+    <title>リカゲーム - リカモンRPG 〜理科の四星獣〜 (BETA)</title>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght=700;900&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@700;900&family=Orbitron:wght@700;900&display=swap');
+
+        :root {
+            --bg-dark: #090a0d;
+            --panel-bg: #13141b;
+            --pink: #ff007f;
+            --pink-glow: rgba(255, 0, 127, 0.5);
+            --cyan: #03dac6;
+            --cyan-glow: rgba(3, 218, 198, 0.45);
+            --green: #00ff66;
+            --gold: #ffd700;
+            --red: #ff3355;
+            --text-main: #ffffff;
+            --text-muted: #8a8d9f;
+        }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
+
         body {
-            background-color: #0b0c10; color: #ffffff;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
             font-family: 'Noto Sans JP', sans-serif;
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
-            min-height: 100vh; overflow: hidden; user-select: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100dvh;
+            padding: 8px;
+            overflow: hidden;
+            user-select: none;
+            position: relative;
+        }
+
+        /* ポータル共通の走査線＋ネオン背景 */
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background: 
+                radial-gradient(circle at 50% 15%, rgba(255, 0, 127, 0.12) 0%, transparent 60%),
+                radial-gradient(circle at 80% 85%, rgba(3, 218, 198, 0.08) 0%, transparent 50%),
+                linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.35) 50%);
+            background-size: 100% 100%, 100% 100%, 100% 4px;
+            z-index: -1;
+            pointer-events: none;
         }
 
         /* 全体コンテナ */
         .game-container {
-            position: relative; width: 100%; max-width: 512px; height: 100vh; max-height: 720px;
-            background-color: #111217; border: 4px solid #ff007f; 
-            box-shadow: 0 0 30px rgba(255, 0, 127, 0.3); display: flex; flex-direction: column;
+            position: relative;
+            width: 100%;
+            max-width: 520px;
+            height: 100%;
+            max-height: 760px;
+            background-color: var(--panel-bg);
+            border: 2px solid #2a2b36;
+            border-radius: 16px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.85);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* 画面シェイク演出 */
+        .shake {
+            animation: screenShake 0.3s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        @keyframes screenShake {
+            10%, 90% { transform: translate3d(-3px, 0, 0); }
+            20%, 80% { transform: translate3d(4px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-5px, 0, 0); }
+            40%, 60% { transform: translate3d(5px, 0, 0); }
         }
 
         /* 上部ナビゲーション */
         .top-nav {
-            background: #16171e; padding: 12px; border-bottom: 3px solid #ff007f;
-            display: flex; justify-content: space-between; align-items: center; z-index: 20;
+            background: rgba(14, 15, 20, 0.95);
+            padding: 10px 14px;
+            border-bottom: 2px solid var(--pink);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 20;
+            flex-shrink: 0;
         }
+
         .exit-btn {
-            background: #20222b; border: 2px solid #3f4257; color: white;
-            padding: 4px 12px; font-size: 12px; font-weight: bold; border-radius: 4px;
-            text-decoration: none; cursor: pointer;
+            background: #1a1c26;
+            border: 1px solid #3f4257;
+            color: #fff;
+            padding: 5px 11px;
+            font-size: 12px;
+            font-weight: 700;
+            border-radius: 6px;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.2s;
         }
-        .exit-btn:hover { border-color: #ff007f; color: #ff007f; }
-        .stage-title { font-size: 14px; font-weight: 900; letter-spacing: 1px; color: #ff007f; }
+        .exit-btn:hover {
+            border-color: var(--pink);
+            color: var(--pink);
+        }
+
+        .title-box {
+            text-align: center;
+        }
+        .stage-sub {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 9px;
+            color: var(--pink);
+            letter-spacing: 1.5px;
+            display: block;
+        }
+        .stage-title {
+            font-size: 14px;
+            font-weight: 900;
+            letter-spacing: 1px;
+            color: #fff;
+        }
+
+        .reset-save-btn {
+            background: transparent;
+            border: 1px solid #353849;
+            color: var(--text-muted);
+            padding: 4px 8px;
+            font-size: 10px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .reset-save-btn:hover {
+            border-color: var(--red);
+            color: var(--red);
+        }
 
         /* 画面切り替え */
-        .screen { position: relative; flex: 1; width: 100%; display: none; }
-        .screen.active { display: flex; flex-direction: column; }
+        .screen {
+            position: relative;
+            flex: 1;
+            width: 100%;
+            display: none;
+            min-height: 0;
+        }
+        .screen.active {
+            display: flex;
+            flex-direction: column;
+        }
 
         /* 🗺️ マップ画面 */
-        #map-screen { background-color: #1b2616; justify-content: space-between; align-items: center; padding: 10px; }
+        #map-screen {
+            background: radial-gradient(circle at 50% 45%, #162216 0%, #0d120e 100%);
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px 10px;
+        }
         
         /* ステータスバー */
         .player-status-bar {
-            width: 100%; background: rgba(0,0,0,0.6); padding: 8px; border-radius: 6px;
-            font-size: 11px; display: flex; flex-direction: column; gap: 6px; border: 1px solid #333;
+            width: 100%;
+            background: rgba(19, 20, 27, 0.92);
+            padding: 8px 10px;
+            border-radius: 10px;
+            font-size: 11px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            border: 1px solid #2a2b36;
         }
-        .status-row-top { display: flex; justify-content: space-between; }
+        .status-row-top {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 700;
+        }
+        .status-row-top span { color: var(--cyan); font-weight: 900; }
 
-        /* 📊 4すくみ四角形配置用コンテナ */
+        /* 📊 4すくみ相性表 */
         .affinity-quad-container {
-            background: #16171e; border: 2px solid #ff007f; border-radius: 6px;
-            padding: 6px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+            background: #0d0e13;
+            border: 1px solid #2e303e;
+            border-radius: 8px;
+            padding: 5px 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            width: 100%;
         }
-        .quad-title { font-size: 10px; color: #03dac6; font-weight: bold; }
+        .quad-title {
+            font-size: 10px;
+            color: var(--gold);
+            font-weight: 900;
+            letter-spacing: 0.5px;
+        }
         .quad-grid {
-            display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; width: 100%; max-width: 320px;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 4px;
+            width: 100%;
         }
         .quad-item {
-            background: #20222b; border: 1px solid #3f4257; padding: 4px 8px;
-            border-radius: 4px; font-size: 11px; text-align: center; font-weight: bold;
+            background: #161822;
+            border: 1px solid #252734;
+            padding: 3px 6px;
+            border-radius: 5px;
+            font-size: 10.5px;
+            text-align: center;
+            font-weight: 900;
         }
 
+        /* フィールドグリッド */
         .map-grid {
-            display: grid; grid-template-columns: repeat(10, 1fr); grid-template-rows: repeat(10, 1fr);
-            width: 360px; height: 360px; border: 3px solid #2a2b36; background-color: #2e4427; position: relative;
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            grid-template-rows: repeat(10, 1fr);
+            width: 340px;
+            height: 340px;
+            border: 2px solid #2e303e;
+            border-radius: 8px;
+            background-color: #192618;
+            position: relative;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
+            overflow: hidden;
         }
-        .tile { display: flex; align-items: center; justify-content: center; font-size: 18px; }
-        .tile.grass { background-color: #1e3516; position: relative; }
-        .tile.grass::after { content: "🌿"; font-size: 14px; opacity: 0.5; position: absolute; }
+        .tile {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(255, 255, 255, 0.02);
+            cursor: pointer;
+        }
+        .tile.grass {
+            background-color: #122814;
+            position: relative;
+        }
+        .tile.grass::after {
+            content: "🌿";
+            font-size: 13px;
+            opacity: 0.55;
+            position: absolute;
+        }
 
         #player {
-            position: absolute; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;
-            font-size: 24px; transition: left 0.1s linear, top 0.1s linear; z-index: 5;
+            position: absolute;
+            width: 34px;
+            height: 34px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            transition: left 0.12s ease-out, top 0.12s ease-out;
+            z-index: 5;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.8));
+            pointer-events: none;
         }
         
         /* ボスシンボル */
         #boss-symbol {
-            position: absolute; width: 36px; height: 36px; display: none; align-items: center; justify-content: center;
-            font-size: 26px; z-index: 4; animation: pulse 1.5s infinite alternate;
+            position: absolute;
+            width: 34px;
+            height: 34px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            z-index: 4;
+            animation: pulseBoss 1.2s infinite alternate;
+            filter: drop-shadow(0 0 8px var(--pink));
+            pointer-events: none;
         }
-        @keyframes pulse { 0% { transform: scale(0.9); } 100% { transform: scale(1.1); } }
+        @keyframes pulseBoss {
+            0% { transform: scale(0.9); }
+            100% { transform: scale(1.15); }
+        }
 
-        /* 次のステージへ進む特設ボタン */
+        /* 次ステージボタン */
         .next-stage-banner {
-            width: 100%; background: linear-gradient(90deg, #ff007f, #7928ca);
-            color: white; border: none; padding: 8px; font-weight: 900; font-size: 13px;
-            border-radius: 6px; cursor: pointer; text-shadow: 0 2px 4px rgba(0,0,0,0.5);
-            display: none; text-align: center; margin-top: 2px;
+            width: 100%;
+            background: linear-gradient(90deg, var(--pink), #7928ca);
+            color: white;
+            border: none;
+            padding: 8px;
+            font-weight: 900;
+            font-size: 12.5px;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 0 15px var(--pink-glow);
+            display: none;
+            text-align: center;
         }
 
         /* 操作UI */
-        .map-ui-bottom { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-        .map-btn-row { display: flex; gap: 10px; width: 100%; justify-content: center; }
+        .map-ui-bottom {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 10px;
+            gap: 10px;
+        }
+        .map-side-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
         .party-trigger-btn {
-            background: #16171e; border: 2px solid #03dac6; color: #03dac6;
-            padding: 6px 20px; font-size: 12px; font-weight: bold; border-radius: 20px; cursor: pointer;
+            background: #1a1c26;
+            border: 1px solid var(--cyan);
+            color: var(--cyan);
+            padding: 8px 14px;
+            font-size: 12px;
+            font-weight: 900;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .party-trigger-btn:hover {
+            background: rgba(3, 218, 198, 0.15);
+        }
+        .boss-radar-txt {
+            font-size: 10.5px;
+            color: var(--text-muted);
+            line-height: 1.4;
         }
 
-        .d-pad-container { display: grid; grid-template-columns: repeat(3, 40px); grid-template-rows: repeat(3, 40px); gap: 2px; }
-        .d-btn {
-            background: #20222b; border: 2px solid #3f4257; color: white;
-            font-size: 14px; font-weight: bold; border-radius: 6px; cursor: pointer;
-            display: flex; align-items: center; justify-content: center;
+        .d-pad-container {
+            display: grid;
+            grid-template-columns: repeat(3, 38px);
+            grid-template-rows: repeat(3, 38px);
+            gap: 3px;
         }
-        .d-btn:active { background: #ff007f; border-color: #ff007f; }
+        .d-btn {
+            background: linear-gradient(180deg, #21232e 0%, #16171f 100%);
+            border: 1px solid #353849;
+            border-bottom: 3px solid #0b0c10;
+            color: white;
+            font-size: 13px;
+            font-weight: 900;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+        }
+        .d-btn:active {
+            background: var(--pink);
+            border-color: var(--pink);
+            transform: translateY(2px);
+            border-bottom-width: 1px;
+        }
 
         /* ==========================================
            ⚔️ バトル画面 
            ========================================== */
-        #battle-screen { background: linear-gradient(to bottom, #0d0e12 0%, #1a1c23 100%); padding: 12px; justify-content: space-between; }
-        .battle-arena { flex: 1; display: flex; flex-direction: column; justify-content: space-around; }
-        .battle-row { display: flex; width: 100%; align-items: center; gap: 10px; }
-        .enemy-side { justify-content: flex-end; text-align: right; }
-        .player-side { justify-content: flex-start; text-align: left; }
-        .rikamon-sprite { font-size: 3.5rem; animation: float 2s ease-in-out infinite; }
-        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+        #battle-screen {
+            background: 
+                radial-gradient(ellipse at 75% 25%, rgba(255, 0, 127, 0.14) 0%, transparent 55%),
+                radial-gradient(ellipse at 25% 75%, rgba(3, 218, 198, 0.12) 0%, transparent 55%),
+                linear-gradient(to bottom, #0b0c10 0%, #16131d 100%);
+            padding: 10px 12px 12px;
+            justify-content: space-between;
+        }
 
-        .status-window { background: rgba(22, 23, 30, 0.95); border: 2px solid #2a2b36; padding: 6px 10px; border-radius: 8px; width: 170px; font-size: 12px; }
-        .hp-bar-bg { width: 100%; height: 6px; background: #333; border-radius: 3px; margin-top: 4px; overflow: hidden; }
-        .hp-bar-fill { width: 100%; height: 100%; background: #00ff66; transition: width 0.4s ease; }
+        .battle-arena {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            padding: 4px 0;
+        }
 
-        .type-badge { display: inline-block; font-size: 9px; padding: 1px 5px; border-radius: 3px; font-weight: bold; color: #fff; margin-top: 2px; }
-        .type-bio { background-color: #4caf50; }  
-        .type-chem { background-color: #ff9800; } 
-        .type-earth { background-color: #9c27b0; }
-        .type-phys { background-color: #2196f3; } 
-        .type-boss { background-color: #e91e63; } 
+        .battle-row {
+            display: flex;
+            width: 100%;
+            align-items: center;
+            gap: 14px;
+            position: relative;
+        }
+        .enemy-side { justify-content: flex-end; }
+        .player-side { justify-content: flex-start; }
+
+        .sprite-wrap {
+            position: relative;
+            width: 84px;
+            height: 84px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .rikamon-sprite {
+            font-size: 3.6rem;
+            animation: float 2.2s ease-in-out infinite;
+            z-index: 2;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+
+        .hit-flash {
+            animation: hitBlink 0.35s ease !important;
+        }
+        @keyframes hitBlink {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.2; transform: scale(0.85) rotate(-10deg); filter: brightness(2.5); }
+        }
+
+        .slash-fx {
+            position: absolute;
+            width: 90px;
+            height: 4px;
+            background: linear-gradient(90deg, transparent, #fff, var(--cyan), transparent);
+            box-shadow: 0 0 12px var(--cyan);
+            transform: rotate(-35deg) scaleX(0);
+            z-index: 5;
+            pointer-events: none;
+        }
+        .slash-fx.active {
+            animation: slashAnim 0.28s ease-out forwards;
+        }
+        @keyframes slashAnim {
+            0% { transform: rotate(-35deg) scaleX(0); opacity: 1; }
+            60% { transform: rotate(-35deg) scaleX(1.2); opacity: 1; }
+            100% { transform: rotate(-35deg) scaleX(1.3); opacity: 0; }
+        }
+
+        .status-window {
+            background: rgba(19, 20, 27, 0.94);
+            border: 2px solid #2e303e;
+            padding: 8px 12px;
+            border-radius: 10px;
+            width: 210px;
+            font-size: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+        }
+        .enemy-side .status-window { border-color: rgba(255, 0, 127, 0.6); }
+        .player-side .status-window { border-color: rgba(3, 218, 198, 0.6); }
+
+        .status-header-line {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .hp-bar-bg {
+            width: 100%;
+            height: 7px;
+            background: #252734;
+            border-radius: 4px;
+            margin-top: 6px;
+            overflow: hidden;
+        }
+        .hp-bar-fill {
+            width: 100%;
+            height: 100%;
+            background: var(--green);
+            transition: width 0.35s ease, background-color 0.3s;
+        }
+
+        .type-badge {
+            display: inline-block;
+            font-size: 10px;
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-weight: 900;
+            color: #fff;
+        }
+        .type-bio { background-color: #2e7d32; border: 1px solid #4caf50; }
+        .type-chem { background-color: #ef6c00; border: 1px solid #ff9800; }
+        .type-earth { background-color: #6a1b9a; border: 1px solid #ab47bc; }
+        .type-phys { background-color: #1565c0; border: 1px solid #42a5f5; }
+        .type-env { background-color: #00838f; border: 1px solid #26c6da; }
+        .type-boss { background-color: #ad1457; border: 1px solid #ff007f; }
 
         .battle-log {
-            background: #111217; border: 2px solid #2a2b36; min-height: 95px;
-            padding: 10px; font-size: 12px; font-weight: bold; line-height: 1.5;
-            border-radius: 6px; color: #03dac6; text-align: left; margin-bottom: 6px; white-space: pre-line;
+            background: #0d0e13;
+            border: 1px solid #2e303e;
+            min-height: 92px;
+            padding: 10px 12px;
+            font-size: 12.5px;
+            font-weight: 700;
+            line-height: 1.55;
+            border-radius: 10px;
+            color: var(--cyan);
+            text-align: left;
+            margin-bottom: 8px;
+            white-space: pre-line;
         }
-        .battle-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+
+        .battle-actions {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
         .action-btn {
-            background: #20222b; border: 2px solid #3f4257; color: white;
-            padding: 10px 6px; font-size: 12px; font-weight: bold; border-radius: 6px;
-            cursor: pointer; transition: all 0.2s; text-align: center;
+            background: linear-gradient(180deg, #21232e 0%, #16171f 100%);
+            border: 1px solid #353849;
+            border-bottom: 3px solid #0b0c10;
+            color: white;
+            padding: 11px 8px;
+            font-size: 12.5px;
+            font-weight: 900;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.15s;
+            text-align: center;
         }
-        .action-btn:hover:not(:disabled) { border-color: #ff007f; color: #ff007f; }
-        .action-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+        .action-btn:hover:not(:disabled) {
+            border-color: var(--pink);
+            color: var(--pink);
+            background: #241320;
+        }
+        .action-btn:disabled {
+            opacity: 0.28;
+            cursor: not-allowed;
+        }
 
         /* 👜 手持ち一覧モーダル */
         #party-modal {
-            display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(11, 12, 16, 0.95); z-index: 50; padding: 20px; flex-direction: column; align-items: center;
+            display: none;
+            position: absolute;
+            inset: 0;
+            background: rgba(9, 10, 13, 0.96);
+            backdrop-filter: blur(5px);
+            z-index: 50;
+            padding: 20px;
+            flex-direction: column;
+            align-items: center;
         }
         #party-modal.active { display: flex; }
-        .modal-title { font-size: 16px; font-weight: 900; color: #03dac6; margin-bottom: 15px; border-bottom: 2px solid #03dac6; width: 100%; text-align: center; }
-        .party-list { width: 100%; display: flex; flex-direction: column; gap: 8px; flex: 1; overflow-y: auto; }
-        .party-item { background: #16171e; border: 2px solid #2a2b36; border-radius: 8px; padding: 10px; display: flex; align-items: center; justify-content: space-between; }
-        .party-icon { font-size: 1.8rem; }
+
+        .modal-title {
+            font-size: 16px;
+            font-weight: 900;
+            color: var(--cyan);
+            margin-bottom: 14px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid var(--cyan);
+            width: 100%;
+            text-align: center;
+            letter-spacing: 1px;
+        }
+
+        .party-list {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .party-item {
+            background: #161822;
+            border: 1px solid #2e303e;
+            border-radius: 10px;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-weight: 700;
+            font-size: 13px;
+        }
+        .party-item.lead-slot {
+            border-color: var(--cyan);
+            background: rgba(3, 218, 198, 0.08);
+        }
+
+        @media (max-width: 380px) {
+            .map-grid { width: 300px; height: 300px; }
+            #player, #boss-symbol { width: 30px; height: 30px; font-size: 20px; }
+        }
     </style>
     <script src="quiz_data.js"></script>
 </head>
 <body>
 
-    <div class="game-container">
+    <div class="game-container" id="game-container">
+        <!-- 上部ナビゲーション -->
+        <div class="top-nav">
+            <a href="index.html" class="exit-btn">◀ ポータル</a>
+            <div class="title-box">
+                <span class="stage-sub">BETA TEST：FOUR BEASTS RPG</span>
+                <div class="stage-title">⚔️ リカモンRPG 〜四星獣〜</div>
+            </div>
+            <button class="reset-save-btn" onclick="resetProgress()" title="進行データを初期化">初期化</button>
+        </div>
+
         <!-- 🗺️ マップ画面 -->
         <div id="map-screen" class="screen active">
             <div class="player-status-bar">
                 <div class="status-row-top">
                     <div>🏆 称号: <span id="txt-title">新米研究員</span></div>
-                    <div>⚔️ 撃破数: <span id="txt-exp">0</span>体</div>
-                    <div>📖 図鑑: <span id="txt-book">1</span>/6種</div>
+                    <div>⚔️ 撃破: <span id="txt-exp">0</span>体</div>
+                    <div>📖 図鑑: <span id="txt-book">1/6</span>種</div>
                 </div>
                 
-                <!-- 📊 四角形レイアウトの4すくみ表 -->
+                <!-- 四角形レイアウトの4すくみ表 -->
                 <div class="affinity-quad-container">
-                    <div class="quad-title">⚔️ 属性相性表（与ダメージ2.0倍）</div>
+                    <div class="quad-title">⚔️ 四星獣の属性相性（有利属性でダメージ 2.0倍）</div>
                     <div class="quad-grid">
                         <div class="quad-item" style="color: #4caf50;">生命🌿 ➔ 物質💨</div>
                         <div class="quad-item" style="color: #ff9800;">物質💨 ➔ 地球🌋</div>
-                        <div class="quad-item" style="color: #9c27b0;">地球🌋 ➔ エネ🍎</div>
-                        <div class="quad-item" style="color: #2196f3;">エネ🍎 ➔ 生命🌿</div>
+                        <div class="quad-item" style="color: #ba68c8;">地球🌋 ➔ エネ🍎</div>
+                        <div class="quad-item" style="color: #42a5f5;">エネ🍎 ➔ 生命🌿</div>
                     </div>
                 </div>
             </div>
@@ -185,11 +620,12 @@
                 <div id="player">🧑‍🔬</div>
             </div>
             
-            <button id="btn-next-stage" class="next-stage-banner" onclick="goNextStage()">🚀 次のステージ（STAGE 07：宇宙エリア）へ進む</button>
+            <button id="btn-next-stage" class="next-stage-banner" onclick="goNextStage()">🚀 次のステージ（宇宙エリア）へワープする</button>
 
             <div class="map-ui-bottom">
-                <div class="map-btn-row">
-                    <button class="party-trigger-btn" onclick="openPartyMenu(false)">👜 手持ち確認</button>
+                <div class="map-side-controls">
+                    <button class="party-trigger-btn" onclick="openPartyMenu(false)">👜 手持ち・先頭入替</button>
+                    <div class="boss-radar-txt" id="radar-hint">🌿草むらを歩いて野生を調査せよ</div>
                 </div>
 
                 <div class="d-pad-container">
@@ -202,51 +638,76 @@
 
         <!-- ⚔️ バトル画面 -->
         <div id="battle-screen" class="screen">
-            <!-- 📊 四角形レイアウトの4すくみ表 -->
-            <div class="affinity-quad-container" style="margin-bottom: 5px;">
-                <div class="quad-title">⚔️ 属性相性表（与ダメージ2.0倍）</div>
+            <div class="affinity-quad-container" style="margin-bottom: 4px;">
+                <div class="quad-title">⚔️ 属性相性（有利な属性のクイズで攻撃せよ！）</div>
                 <div class="quad-grid">
                     <div class="quad-item" style="color: #4caf50;">生命🌿 ➔ 物質💨</div>
                     <div class="quad-item" style="color: #ff9800;">物質💨 ➔ 地球🌋</div>
-                    <div class="quad-item" style="color: #9c27b0;">地球🌋 ➔ エネ🍎</div>
-                    <div class="quad-item" style="color: #2196f3;">エネ🍎 ➔ 生命🌿</div>
+                    <div class="quad-item" style="color: #ba68c8;">地球🌋 ➔ エネ🍎</div>
+                    <div class="quad-item" style="color: #42a5f5;">エネ🍎 ➔ 生命🌿</div>
                 </div>
             </div>
 
             <div class="battle-arena">
                 <div class="battle-row enemy-side">
                     <div class="status-window">
-                        <div style="font-weight: bold;" id="enemy-name">-</div>
-                        <span class="type-badge" id="enemy-type-badge">-</span>
-                        <div style="text-align:right; font-size:10px; color:#aaa;" id="enemy-hp-text">HP: 50/50</div>
+                        <div class="status-header-line">
+                            <span style="font-weight: 900;" id="enemy-name">-</span>
+                            <span class="type-badge" id="enemy-type-badge">-</span>
+                        </div>
+                        <div style="text-align:right; font-family:'Orbitron',sans-serif; font-size:10px; color:#aaa; margin-top:4px;" id="enemy-hp-text">HP: 50/50</div>
                         <div class="hp-bar-bg"><div class="hp-bar-fill" id="enemy-hp-fill"></div></div>
                     </div>
-                    <div class="rikamon-sprite" id="enemy-sprite">🧬</div>
+                    <div class="sprite-wrap">
+                        <div class="slash-fx" id="enemy-slash"></div>
+                        <div class="rikamon-sprite" id="enemy-sprite">🧬</div>
+                    </div>
                 </div>
 
                 <div class="battle-row player-side">
-                    <div class="rikamon-sprite" id="player-sprite">𩨼</div>
+                    <div class="sprite-wrap">
+                        <div class="rikamon-sprite" id="player-sprite">🧬</div>
+                    </div>
                     <div class="status-window">
-                        <div style="font-weight: bold;" id="player-rikamon-name">-</div>
-                        <span class="type-badge" id="player-type-badge">-</span>
-                        <div style="font-size:10px; color:#aaa;" id="player-hp-text">HP: 100/100</div>
+                        <div class="status-header-line">
+                            <span style="font-weight: 900;" id="player-rikamon-name">-</span>
+                            <span class="type-badge" id="player-type-badge">-</span>
+                        </div>
+                        <div style="font-family:'Orbitron',sans-serif; font-size:10px; color:#aaa; margin-top:4px;" id="player-hp-text">HP: 100/100</div>
                         <div class="hp-bar-bg"><div class="hp-bar-fill" id="player-hp-fill"></div></div>
                     </div>
                 </div>
             </div>
+
             <div class="battle-log" id="log-text">-</div>
             <div class="battle-actions" id="action-area"></div>
         </div>
 
         <!-- 👜 手持ち一覧モーダル -->
         <div id="party-modal">
-            <div class="modal-title" id="modal-header-title">👜 手持ち一覧</div>
+            <div class="modal-title" id="modal-header-title">👜 手持ちリカモン一覧</div>
             <div class="party-list" id="party-list-container"></div>
-            <button class="action-btn" style="width:80%; margin-top:10px;" onclick="closePartyMenu()">閉じる</button>
+            <button class="action-btn" style="width:80%; margin-top:12px;" onclick="closePartyMenu()">閉じる</button>
         </div>
     </div>
 
     <script>
+        // quiz_data.js 未読み込み時のフォールバック用問題データ
+        const FALLBACK_QUIZ = [
+            { category: "生物", detail: "細胞", question: "植物の細胞にのみ見られ、光合成を行う緑色の粒は何か。", answer: "葉緑体" },
+            { category: "生物", detail: "動物の分類", question: "背骨をもつ動物をまとめて何というか。", answer: "セキツイ動物" },
+            { category: "物質", detail: "気体", question: "石灰水を白くにごらせる気体は何か。", answer: "二酸化炭素" },
+            { category: "物質", detail: "水溶液", question: "水にとけると電流が流れる物質を何というか。", answer: "電解質" },
+            { category: "地球", detail: "火山", question: "マグマが地下の深いところでゆっくり冷えて固まった岩石は何か。", answer: "深成岩" },
+            { category: "地球", detail: "天気", question: "暖気と寒気がぶつかり、ほとんど動かない前線を何というか。", answer: "停滞前線" },
+            { category: "エネルギー", detail: "光と音", question: "光が鏡などに当たってはね返る現象を何というか。", answer: "光の反射" },
+            { category: "エネルギー", detail: "電流", question: "電圧の大きさを表す単位は何か。", answer: "ボルト" }
+        ];
+
+        const activeQuizPool = (typeof QUIZ_DATA !== 'undefined' && Array.isArray(QUIZ_DATA) && QUIZ_DATA.length >= 4)
+            ? QUIZ_DATA
+            : FALLBACK_QUIZ;
+
         // --- 📊 リカモンデータ定義 ---
         const wildPool = [
             { name: "ミトコンド", sprite: "🧬", hp: 45, type: "生命", cssClass: "type-bio", code: "MITO" },
@@ -258,31 +719,52 @@
         ];
 
         const bossPool = {
-            "10": { name: "伝説アインシュタイン", sprite: "🧝‍♂️", hp: 120, type: "エネルギー", cssClass: "type-boss", code: "BOSS_EINSTEIN", isBoss: true },
+            "10":   { name: "伝説アインシュタイン", sprite: "🧝‍♂️", hp: 120, type: "エネルギー", cssClass: "type-boss", code: "BOSS_EINSTEIN", isBoss: true },
             "comp": { name: "伝説ダーウィン", sprite: "👴", hp: 130, type: "生命", cssClass: "type-boss", code: "BOSS_DARWIN", isBoss: true },
             "both": { name: "幻カミオカンデ", sprite: "🌌", hp: 160, type: "物質", cssClass: "type-boss", code: "BOSS_KAMIOKA", isBoss: true }
         };
 
         const typeAdvantage = {
-            "生命": { "物質": 2.0, "エネルギー": 0.5 },
-            "物質": { "地球": 2.0, "生命": 0.5 },
-            "地球": { "エネルギー": 2.0, "物質": 0.5 },
+            "生命":       { "物質": 2.0, "エネルギー": 0.5 },
+            "物質":       { "地球": 2.0, "生命": 0.5 },
+            "地球":       { "エネルギー": 2.0, "物質": 0.5 },
             "エネルギー": { "生命": 2.0, "地球": 0.5 }
         };
 
-        // --- 🎮 進行度管理フラグ ---
-        let killCount = 0; 
-        let playerParty = [ { name: "ミトコンド(相棒)", sprite: "🧬", type: "生命", cssClass: "type-bio", code: "MITO" } ];
-        
-        let clearedBosses = { "10": false, "comp": false, "both": false };
-        let nextStageUnlocked = false;
+        // --- 🎮 進行度管理（localStorage連携） ---
+        const defaultSave = {
+            killCount: 0,
+            playerParty: [ { name: "ミトコンド(相棒)", sprite: "🧬", type: "生命", cssClass: "type-bio", code: "MITO" } ],
+            clearedBosses: { "10": false, "comp": false, "both": false },
+            nextStageUnlocked: false
+        };
+
+        let saveState = JSON.parse(localStorage.getItem('rikamon_rpg_beta_save')) || defaultSave;
+        let killCount = saveState.killCount;
+        let playerParty = saveState.playerParty;
+        let clearedBosses = saveState.clearedBosses;
+        let nextStageUnlocked = saveState.nextStageUnlocked;
+
+        function persistProgress() {
+            localStorage.setItem('rikamon_rpg_beta_save', JSON.stringify({
+                killCount,
+                playerParty,
+                clearedBosses,
+                nextStageUnlocked
+            }));
+        }
+
+        function resetProgress() {
+            localStorage.removeItem('rikamon_rpg_beta_save');
+            location.reload();
+        }
 
         let bossSpawned = false;
         let activeBossType = null; 
-        let bossPos = { x: 4, y: 4 };
+        const bossPos = { x: 4, y: 4 };
 
         // 🗺️ マップ初期化
-        const gridSize = 10; const tileSize = 36;
+        const gridSize = 10;
         let playerPos = { x: 1, y: 1 };
         const mapLayout = [
             [0,0,1,1,1,0,0,0,0,0], [0,0,1,1,1,1,1,0,0,0], [0,0,0,1,1,1,1,1,0,0],
@@ -296,86 +778,109 @@
                 const tile = document.createElement('div');
                 tile.className = 'tile';
                 if (mapLayout[y][x] === 1) tile.classList.add('grass');
+                // クリックした隣接マスへの直感移動
+                tile.addEventListener('click', () => {
+                    const dx = Math.sign(x - playerPos.x);
+                    const dy = Math.sign(y - playerPos.y);
+                    if (Math.abs(x - playerPos.x) + Math.abs(y - playerPos.y) === 1) {
+                        movePlayer(dx, dy);
+                    }
+                });
                 gridEl.appendChild(tile);
             }
+        }
+
+        function getTileSize() {
+            return gridEl.clientWidth / gridSize;
         }
 
         function updateUIPanel() {
             document.getElementById('txt-exp').innerText = killCount;
             
             let title = "新米研究員";
-            if(killCount >= 3) title = "生物ハンター";
-            if(killCount >= 7) title = "エレメントマスター";
-            if(killCount >= 10) title = "理科界の覇者";
+            if (killCount >= 3) title = "生物ハンター";
+            if (killCount >= 7) title = "エレメントマスター";
+            if (killCount >= 10) title = "理科界の覇者";
             document.getElementById('txt-title').innerText = title;
 
-            let uniqueCollected = new Set(playerParty.map(p => p.code)).size;
-            document.getElementById('txt-book').innerText = `${uniqueCollected}/6`;
+            const uniqueCollected = new Set(playerParty.map(p => p.code)).size;
+            document.getElementById('txt-book').innerText = `${Math.min(6, uniqueCollected)}/6`;
 
             document.getElementById('btn-next-stage').style.display = nextStageUnlocked ? "block" : "none";
 
             checkBossSpawnConditions();
         }
 
-        // 👑 【バグ修正完了】条件クリア時のみ伝説・幻をマップに出現させる
         function checkBossSpawnConditions() {
-            let bossSymbol = document.getElementById('boss-symbol');
+            const bossSymbol = document.getElementById('boss-symbol');
+            const radarHint = document.getElementById('radar-hint');
             
-            let has10Kills = killCount >= 10;
-            let hasAllComp = (new Set(playerParty.map(p => p.code)).size) >= 6;
+            const has10Kills = killCount >= 10;
+            const wildCodes = new Set(wildPool.map(w => w.code));
+            const collectedWildCount = new Set(playerParty.filter(p => wildCodes.has(p.code)).map(p => p.code)).size;
+            const hasAllComp = collectedWildCount >= 6;
 
-            // 1. 伝説2体が両方ともクリア（撃破or捕獲）済み、かつ幻が未クリアなら【幻カミオカンデ】が出現
             if (clearedBosses["10"] && clearedBosses["comp"] && !clearedBosses["both"]) {
                 activeBossType = "both";
                 bossSymbol.innerText = bossPool.both.sprite;
                 bossSymbol.style.display = "flex";
                 bossSpawned = true;
-            } 
-            // 2. 10体撃破を達成しており、まだアインシュタインをクリアしていないなら【伝説アインシュタイン】が出現
-            else if (has10Kills && !clearedBosses["10"]) {
+                radarHint.innerHTML = "<span style='color:#ff007f; font-weight:900;'>⚠️ 中央に【幻カミオカンデ】出現！</span>";
+            } else if (has10Kills && !clearedBosses["10"]) {
                 activeBossType = "10";
                 bossSymbol.innerText = bossPool["10"].sprite;
                 bossSymbol.style.display = "flex";
                 bossSpawned = true;
-            } 
-            // 3. 全通常種コンプを達成しており、まだダーウィンをクリアしていないなら【伝説ダーウィン】が出現
-            else if (hasAllComp && !clearedBosses["comp"]) {
+                radarHint.innerHTML = "<span style='color:#ff007f; font-weight:900;'>⚠️ 中央に【伝説アインシュタイン】出現！</span>";
+            } else if (hasAllComp && !clearedBosses["comp"]) {
                 activeBossType = "comp";
                 bossSymbol.innerText = bossPool.comp.sprite;
                 bossSymbol.style.display = "flex";
                 bossSpawned = true;
-            } 
-            // 4. まだ条件を満たしていないか、すべて処理が完了した場合は非表示
-            else {
+                radarHint.innerHTML = "<span style='color:#ff007f; font-weight:900;'>⚠️ 中央に【伝説ダーウィン】出現！</span>";
+            } else {
                 bossSymbol.style.display = "none";
                 bossSpawned = false;
                 activeBossType = null;
+                radarHint.innerText = "🌿草むら(10体撃破or全6種捕獲で伝説出現)";
             }
 
-            if(bossSpawned) {
-                bossSymbol.style.left = (bossPos.x * tileSize) + 'px';
-                bossSymbol.style.top = (bossPos.y * tileSize) + 'px';
+            if (bossSpawned) {
+                const ts = getTileSize();
+                bossSymbol.style.left = (bossPos.x * ts) + 'px';
+                bossSymbol.style.top = (bossPos.y * ts) + 'px';
             }
         }
 
         function updatePlayerVisual() {
+            const ts = getTileSize();
             const playerEl = document.getElementById('player');
-            playerEl.style.left = (playerPos.x * tileSize) + 'px';
-            playerEl.style.top = (playerPos.y * tileSize) + 'px';
+            playerEl.style.left = (playerPos.x * ts) + 'px';
+            playerEl.style.top = (playerPos.y * ts) + 'px';
 
-            if(bossSpawned && playerPos.x === bossPos.x && playerPos.y === bossPos.y) {
-                let currentBossData = bossPool[activeBossType];
+            if (bossSpawned && playerPos.x === bossPos.x && playerPos.y === bossPos.y) {
+                const currentBossData = bossPool[activeBossType];
                 triggerEncounter(currentBossData);
             }
         }
-        updatePlayerVisual(); updateUIPanel();
+
+        window.addEventListener('resize', () => {
+            updatePlayerVisual();
+            checkBossSpawnConditions();
+        });
+
+        updatePlayerVisual();
+        updateUIPanel();
 
         function movePlayer(dx, dy) {
-            let nextX = playerPos.x + dx; let nextY = playerPos.y + dy;
+            if (!document.getElementById('map-screen').classList.contains('active')) return;
+            const nextX = playerPos.x + dx;
+            const nextY = playerPos.y + dy;
             if (nextX >= 0 && nextX < gridSize && nextY >= 0 && nextY < gridSize) {
-                playerPos.x = nextX; playerPos.y = nextY;
+                playerPos.x = nextX;
+                playerPos.y = nextY;
                 updatePlayerVisual();
-                if (!bossSpawned && mapLayout[playerPos.y][playerPos.x] === 1 && Math.random() < 0.12) {
+                if (!bossSpawned && mapLayout[playerPos.y][playerPos.x] === 1 && Math.random() < 0.16) {
                     triggerEncounter(null);
                 }
             }
@@ -383,37 +888,68 @@
 
         window.addEventListener('keydown', (e) => {
             if (document.getElementById('map-screen').classList.contains('active') && !document.getElementById('party-modal').classList.contains('active')) {
-                if (e.key === 'ArrowUp' || e.key === 'w') movePlayer(0, -1);
-                if (e.key === 'ArrowDown' || e.key === 's') movePlayer(0, 1);
-                if (e.key === 'ArrowLeft' || e.key === 'a') movePlayer(-1, 0);
-                if (e.key === 'ArrowRight' || e.key === 'd') movePlayer(1, 0);
+                if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') movePlayer(0, -1);
+                if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') movePlayer(0, 1);
+                if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') movePlayer(-1, 0);
+                if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') movePlayer(1, 0);
             }
         });
 
         function goNextStage() {
-            alert("🚀 STAGE 07：宇宙エリアへのワープゲートを起動しました！（開発中のためここまでとなります）");
+            window.location.href = "rika_game_space.html";
         }
 
         // --- ⚔️ バトル制御システム ---
         let enemyMaxHP, enemyHP, playerMaxHP = 100, playerHP;
-        let currentEnemy = null; let activeQuiz = null; let chosenAttackType = "";
+        let currentEnemy = null;
+        let activeQuiz = null;
+        let chosenAttackType = "";
         let isBattleSwapMode = false;
 
-        function triggerEncounter(forcedBossData = null) {
-            if(forcedBossData) {
-                currentEnemy = JSON.parse(JSON.stringify(forcedBossData));
-            } else {
-                const base = wildPool[Math.floor(Math.random() * wildPool.length)];
-                currentEnemy = { name: "野生の" + base.name, sprite: base.sprite, hp: base.hp, type: base.type, cssClass: base.cssClass, code: base.code, isBoss: false };
-            }
+        function triggerShake() {
+            const box = document.getElementById('game-container');
+            box.classList.remove('shake');
+            void box.offsetWidth;
+            box.classList.add('shake');
+        }
 
-            enemyMaxHP = currentEnemy.hp; enemyHP = currentEnemy.hp; playerHP = playerMaxHP;
+        function calcCaptureRate() {
+            if (!currentEnemy) return 0;
+            const hpRatio = enemyHP / enemyMaxHP;
+            const base = currentEnemy.isBoss ? 15 : 40;
+            const bonus = Math.round((1 - hpRatio) * 50);
+            return Math.min(95, base + bonus);
+        }
 
+        function refreshPartnerVisuals() {
             const partner = playerParty[0];
             document.getElementById('player-rikamon-name').innerText = partner.name;
             document.getElementById('player-sprite').innerText = partner.sprite;
             document.getElementById('player-type-badge').innerText = partner.type;
             document.getElementById('player-type-badge').className = `type-badge ${partner.cssClass}`;
+        }
+
+        function triggerEncounter(forcedBossData = null) {
+            if (forcedBossData) {
+                currentEnemy = JSON.parse(JSON.stringify(forcedBossData));
+            } else {
+                const base = wildPool[Math.floor(Math.random() * wildPool.length)];
+                currentEnemy = {
+                    name: "野生の" + base.name,
+                    sprite: base.sprite,
+                    hp: base.hp,
+                    type: base.type,
+                    cssClass: base.cssClass,
+                    code: base.code,
+                    isBoss: false
+                };
+            }
+
+            enemyMaxHP = currentEnemy.hp;
+            enemyHP = currentEnemy.hp;
+            playerHP = playerMaxHP;
+
+            refreshPartnerVisuals();
 
             document.getElementById('enemy-name').innerText = currentEnemy.name;
             document.getElementById('enemy-sprite').innerText = currentEnemy.sprite;
@@ -427,18 +963,26 @@
         }
 
         function updateHPVisuals() {
+            const enemyPer = (enemyHP / enemyMaxHP) * 100;
+            const eFill = document.getElementById('enemy-hp-fill');
             document.getElementById('enemy-hp-text').innerText = `HP: ${enemyHP}/${enemyMaxHP}`;
-            document.getElementById('enemy-hp-fill').style.width = `${(enemyHP / enemyMaxHP) * 100}%`;
+            eFill.style.width = `${enemyPer}%`;
+            eFill.style.backgroundColor = enemyPer <= 25 ? '#ff3355' : (enemyPer <= 50 ? '#ffd700' : '#00ff66');
+
+            const playerPer = (playerHP / playerMaxHP) * 100;
+            const pFill = document.getElementById('player-hp-fill');
             document.getElementById('player-hp-text').innerText = `HP: ${playerHP}/${playerMaxHP}`;
-            document.getElementById('player-hp-fill').style.width = `${(playerHP / playerMaxHP) * 100}%`;
+            pFill.style.width = `${playerPer}%`;
+            pFill.style.backgroundColor = playerPer <= 25 ? '#ff3355' : (playerPer <= 50 ? '#ffd700' : '#00ff66');
         }
 
-        function showMainMenu() {
-            document.getElementById('log-text').innerText = `${currentEnemy.name} が目の前に立ちはだかった！`;
+        function showMainMenu(customMessage = null) {
+            document.getElementById('log-text').innerText = customMessage || `${currentEnemy.name} が目の前に立ちはだかった！`;
+            const rate = calcCaptureRate();
             const area = document.getElementById('action-area');
             area.innerHTML = `
-                <button class="action-btn" onclick="showTypeSelectMenu()">⚔️ クイズで攻撃</button>
-                <button class="action-btn" onclick="tryCapture()">🏐 フラスコを投げる</button>
+                <button class="action-btn" onclick="showTypeSelectMenu()">⚔️ クイズ攻撃</button>
+                <button class="action-btn" onclick="tryCapture()">🏐 フラスコ (${rate}%)</button>
                 <button class="action-btn" onclick="openPartyMenu(true)" ${playerParty.length < 2 ? 'disabled' : ''}>🔀 交代</button>
                 <button class="action-btn" onclick="runAway()">🏃 逃げる</button>
             `;
@@ -447,18 +991,18 @@
         function runAway() {
             document.getElementById('battle-screen').classList.remove('active');
             document.getElementById('map-screen').classList.add('active');
+            persistProgress();
             updateUIPanel();
         }
 
         function tryCapture() {
-            document.getElementById('log-text').innerText = "特製フラスコを投げた！\nグラグラ……グラグラ……";
+            const rate = calcCaptureRate();
+            document.getElementById('log-text').innerText = `特製フラスコを投げた！（捕獲確率 ${rate}%）\nグラグラ……グラグラ……`;
             document.getElementById('action-area').innerHTML = "";
             
             setTimeout(() => {
-                let captureChance = currentEnemy.isBoss ? 0.15 : 0.50;
-                
-                if(Math.random() < captureChance) {
-                    document.getElementById('log-text').innerText = `🎉 見事に成功！\n手持ちに ${currentEnemy.name} が加わった！`;
+                if (Math.random() * 100 < rate) {
+                    document.getElementById('log-text').innerText = `🎉 見事に捕獲成功！\n仲間に【${currentEnemy.name.replace("野生の","")}】が加わった！`;
                     playerParty.push({ 
                         name: currentEnemy.name.replace("野生の","").replace("伝説","").replace("幻",""), 
                         sprite: currentEnemy.sprite, 
@@ -467,47 +1011,59 @@
                         code: currentEnemy.code 
                     });
 
-                    if(currentEnemy.isBoss) {
+                    if (currentEnemy.isBoss) {
                         clearedBosses[activeBossType] = true; 
-                        if(activeBossType === "both") {
+                        if (activeBossType === "both") {
                             nextStageUnlocked = true; 
                         }
                     }
-                    setTimeout(runAway, 2500);
+                    persistProgress();
+                    setTimeout(runAway, 2000);
                 } else {
-                    document.getElementById('log-text').innerText = "だめだ！力強くフラスコを弾き返された！";
-                    setTimeout(enemyTurn, 1200);
+                    document.getElementById('log-text').innerText = "だめだ！ 力強くフラスコを弾き返された！";
+                    setTimeout(enemyTurn, 1100);
                 }
-            }, 1500);
+            }, 1300);
         }
 
         function showTypeSelectMenu() {
-            document.getElementById('log-text').innerText = "戦術の属性を選択してください。";
+            document.getElementById('log-text').innerText = "どの分野の科学知識（属性）で攻撃する？";
             document.getElementById('action-area').innerHTML = `
                 <button class="action-btn" style="color:#4caf50;" onclick="startQuizPhase('生命')">🌿 生命・生物</button>
                 <button class="action-btn" style="color:#ff9800;" onclick="startQuizPhase('物質')">💨 物質</button>
-                <button class="action-btn" style="color:#9c27b0;" onclick="startQuizPhase('地球')">🌋 地球</button>
-                <button class="action-btn" style="color:#2196f3;" onclick="startQuizPhase('エネルギー')">🍎 エネルギー</button>
+                <button class="action-btn" style="color:#ba68c8;" onclick="startQuizPhase('地球')">🌋 地球</button>
+                <button class="action-btn" style="color:#42a5f5;" onclick="startQuizPhase('エネルギー')">🍎 エネルギー</button>
                 <button class="action-btn" style="grid-column: span 2;" onclick="showMainMenu()">↩️ もどる</button>
             `;
         }
 
         function startQuizPhase(selectedType) {
             chosenAttackType = selectedType;
-            const pool = QUIZ_DATA.filter(q => q.category.includes(chosenAttackType) || q.category.includes(chosenAttackType.replace("生命","生物")));
-            activeQuiz = pool.length > 0 ? pool[Math.floor(Math.random() * pool.length)] : QUIZ_DATA[Math.floor(Math.random() * QUIZ_DATA.length)];
+            const pool = activeQuizPool.filter(q =>
+                q.category.includes(chosenAttackType) ||
+                q.category.includes(chosenAttackType.replace("生命", "生物")) ||
+                q.category.includes(chosenAttackType.replace("物質", "化学")) ||
+                q.category.includes(chosenAttackType.replace("地球", "地学")) ||
+                q.category.includes(chosenAttackType.replace("エネルギー", "物理"))
+            );
+            activeQuiz = pool.length > 0
+                ? pool[Math.floor(Math.random() * pool.length)]
+                : activeQuizPool[Math.floor(Math.random() * activeQuizPool.length)];
             
-            let choicesSet = new Set([activeQuiz.answer]);
-            while(choicesSet.size < 4) {
-                choicesSet.add(QUIZ_DATA[Math.floor(Math.random() * QUIZ_DATA.length)].answer);
+            const choicesSet = new Set([activeQuiz.answer]);
+            while (choicesSet.size < 4 && choicesSet.size < activeQuizPool.length) {
+                choicesSet.add(activeQuizPool[Math.floor(Math.random() * activeQuizPool.length)].answer);
             }
             const finalChoices = Array.from(choicesSet).sort(() => Math.random() - 0.5);
 
             document.getElementById('log-text').innerText = `【${chosenAttackType}クイズ】\n${activeQuiz.question}`;
-            const area = document.getElementById('action-area'); area.innerHTML = "";
+            const area = document.getElementById('action-area');
+            area.innerHTML = "";
 
             finalChoices.forEach(choice => {
-                const btn = document.createElement('button'); btn.className = 'action-btn'; btn.innerText = choice;
+                const btn = document.createElement('button');
+                btn.className = 'action-btn';
+                btn.innerText = choice;
                 btn.addEventListener('click', () => selectAnswer(choice));
                 area.appendChild(btn);
             });
@@ -520,49 +1076,111 @@
                 if (typeAdvantage[chosenAttackType] && typeAdvantage[chosenAttackType][currentEnemy.type]) {
                     modifier = typeAdvantage[chosenAttackType][currentEnemy.type];
                 }
-                let damage = Math.round(25 * modifier);
-                enemyHP = Math.max(0, enemyHP - damage); updateHPVisuals();
-                document.getElementById('log-text').innerText = `🟢 正解！\n相手に ${damage} ダメージ！`;
-                setTimeout(() => { if (enemyHP <= 0) winBattle(); else enemyTurn(); }, 1800);
+                // 先頭リカモンと攻撃属性が一致していればタイプ一致ボーナス(1.2倍)
+                const partnerBonus = (playerParty[0].type === chosenAttackType) ? 1.2 : 1.0;
+                const damage = Math.round(25 * modifier * partnerBonus);
+
+                // 斬撃＆被弾アニメーション
+                const slash = document.getElementById('enemy-slash');
+                const sprite = document.getElementById('enemy-sprite');
+                slash.classList.remove('active');
+                sprite.classList.remove('hit-flash');
+                void slash.offsetWidth;
+                slash.classList.add('active');
+                sprite.classList.add('hit-flash');
+
+                enemyHP = Math.max(0, enemyHP - damage);
+                updateHPVisuals();
+
+                let effText = "";
+                if (modifier >= 2.0) effText = "\n🔥 効果は ばつぐんだ！（相性 2.0倍）";
+                else if (modifier < 1.0) effText = "\n💧 効果は いまひとつのようだ…（相性 0.5倍）";
+
+                document.getElementById('log-text').innerText = `🟢 正解！ ${currentEnemy.name} に ${damage} ダメージ！${effText}`;
+                setTimeout(() => {
+                    if (enemyHP <= 0) winBattle();
+                    else enemyTurn();
+                }, 1500);
             } else {
-                document.getElementById('log-text').innerText = `🔴 不正解！ 正解は「${activeQuiz.answer}」`;
-                setTimeout(enemyTurn, 1800);
+                document.getElementById('log-text').innerText = `🔴 不正解！ 正解は「${activeQuiz.answer}」だった！`;
+                setTimeout(enemyTurn, 1500);
             }
         }
 
         function enemyTurn() {
             if (enemyHP <= 0) return;
-            let dmg = currentEnemy.isBoss ? Math.floor(Math.random() * 15) + 10 : Math.floor(Math.random() * 8) + 4;
-            playerHP = Math.max(0, playerHP - dmg); updateHPVisuals();
-            document.getElementById('log-text').innerText = `${currentEnemy.name} のこうげき！\n${dmg} のダメージ！`;
-            setTimeout(() => { if (playerHP <= 0) runAway(); else showMainMenu(); }, 1500);
+            triggerShake();
+            const dmg = currentEnemy.isBoss ? Math.floor(Math.random() * 14) + 12 : Math.floor(Math.random() * 8) + 6;
+            playerHP = Math.max(0, playerHP - dmg);
+            updateHPVisuals();
+            document.getElementById('log-text').innerText = `${currentEnemy.name} の反撃！\n${dmg} のダメージを受けた！`;
+            setTimeout(() => {
+                if (playerHP <= 0) {
+                    document.getElementById('log-text').innerText = "研究チームの体力が尽きた… キャンプへ帰還します。";
+                    setTimeout(runAway, 1400);
+                } else {
+                    showMainMenu();
+                }
+            }, 1300);
         }
 
         function winBattle() {
-            document.getElementById('log-text').innerText = `${currentEnemy.name} を撃破した！`;
-            if(currentEnemy.isBoss) {
+            document.getElementById('log-text').innerText = `🏆 ${currentEnemy.name} を撃破した！`;
+            if (currentEnemy.isBoss) {
                 clearedBosses[activeBossType] = true; 
-                if(activeBossType === "both") {
+                if (activeBossType === "both") {
                     nextStageUnlocked = true; 
                 }
             } else {
                 killCount++; 
             }
-            setTimeout(runAway, 2000);
+            persistProgress();
+            setTimeout(runAway, 1600);
         }
 
-        function openPartyMenu(inBattle) { isBattleSwapMode = inBattle; document.getElementById('party-modal').classList.add('active'); renderPartyList(); }
-        function closePartyMenu() { document.getElementById('party-modal').classList.remove('active'); }
+        function openPartyMenu(inBattle) {
+            isBattleSwapMode = inBattle;
+            document.getElementById('modal-header-title').innerText = inBattle ? "🔀 バトル交代するリカモンを選択" : "👜 手持ち一覧（先頭へ入れ替え可能）";
+            document.getElementById('party-modal').classList.add('active');
+            renderPartyList();
+        }
+
+        function closePartyMenu() {
+            document.getElementById('party-modal').classList.remove('active');
+        }
+
         function renderPartyList() {
-            const c = document.getElementById('party-list-container'); c.innerHTML = "";
+            const c = document.getElementById('party-list-container');
+            c.innerHTML = "";
             playerParty.forEach((m, i) => {
-                let btn = isBattleSwapMode && i !== 0 ? `<button class="action-btn" style="padding: 4px 10px;" onclick="swapMonsterInBattle(${i})">出す</button>` : "";
-                c.innerHTML += `<div class="party-item"><div>${m.sprite} ${m.name} (${m.type})</div><div>${btn}</div></div>`;
+                const isLead = (i === 0);
+                const btnHtml = isLead
+                    ? `<span style="font-size:11px; color:var(--cyan);">★ 先頭バトル中</span>`
+                    : `<button class="action-btn" style="padding: 5px 12px; font-size:11px;" onclick="swapMonster(${i})">先頭に出す</button>`;
+
+                c.innerHTML += `
+                    <div class="party-item ${isLead ? 'lead-slot' : ''}">
+                        <div>${m.sprite} ${m.name} <span class="type-badge ${m.cssClass}">${m.type}</span></div>
+                        <div>${btnHtml}</div>
+                    </div>
+                `;
             });
         }
-        function swapMonsterInBattle(idx) {
-            const t = playerParty[0]; playerParty[0] = playerParty[idx]; playerParty[idx] = t;
-            closePartyMenu(); triggerEncounter(currentEnemy);
+
+        // HPをリセットせずに手持ち順だけ入れ替える修正版ロジック
+        function swapMonster(idx) {
+            const temp = playerParty[0];
+            playerParty[0] = playerParty[idx];
+            playerParty[idx] = temp;
+            persistProgress();
+            closePartyMenu();
+
+            if (isBattleSwapMode) {
+                refreshPartnerVisuals();
+                showMainMenu(`ゆけっ！ ${playerParty[0].name}！\n戦況を引き継いでバトル再開！`);
+            } else {
+                updateUIPanel();
+            }
         }
     </script>
 </body>

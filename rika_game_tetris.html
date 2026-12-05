@@ -2,618 +2,1024 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>元素テトリス - 理科ゲーム</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select: none">
+    <title>リカゲーム - STAGE 07：元素テトリス</title>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght=700;900&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@700;900&family=Orbitron:wght@700;900&display=swap');
+
+        :root {
+            --bg-dark: #090a0d;
+            --panel-bg: #13141b;
+            --pink: #ff007f;
+            --pink-glow: rgba(255, 0, 127, 0.5);
+            --cyan: #03dac6;
+            --cyan-glow: rgba(3, 218, 198, 0.45);
+            --green: #00ff66;
+            --gold: #ffd700;
+            --purple: #b347ff;
+            --text-main: #ffffff;
+            --text-muted: #8a8d9f;
+        }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
+
         body {
-            background-color: #0b0c10; color: #ffffff;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
             font-family: 'Noto Sans JP', sans-serif;
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
-            min-height: 100vh; overflow: hidden; user-select: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100dvh;
+            padding: 8px;
+            overflow: hidden;
+            user-select: none;
+            position: relative;
+        }
+
+        /* ポータル共通の走査線＋ネオン背景 */
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background: 
+                radial-gradient(circle at 50% 15%, rgba(3, 218, 198, 0.1) 0%, transparent 60%),
+                radial-gradient(circle at 80% 85%, rgba(255, 0, 127, 0.08) 0%, transparent 50%),
+                linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.35) 50%);
+            background-size: 100% 100%, 100% 100%, 100% 4px;
+            z-index: -1;
+            pointer-events: none;
         }
 
         .game-container {
-            position: relative; width: 100%; max-width: 480px; height: 100vh; max-height: 720px;
-            background-color: #111217; border: 4px solid #03dac6;
-            box-shadow: 0 0 30px rgba(3, 218, 198, 0.3); display: flex; flex-direction: column;
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            height: 100%;
+            max-height: 750px;
+            background-color: var(--panel-bg);
+            border: 2px solid #2a2b36;
+            border-radius: 16px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* 画面シェイク演出 */
+        .shake {
+            animation: screenShake 0.28s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        @keyframes screenShake {
+            10%, 90% { transform: translate3d(-2px, 0, 0); }
+            20%, 80% { transform: translate3d(3px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
         }
 
         /* 上部ナビゲーション */
         .top-nav {
-            background: #16171e; padding: 10px; border-bottom: 3px solid #03dac6;
-            display: flex; justify-content: space-between; align-items: center; z-index: 10;
+            background: rgba(14, 15, 20, 0.95);
+            padding: 10px 14px;
+            border-bottom: 2px solid var(--cyan);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+            flex-shrink: 0;
         }
+
         .exit-btn {
-            background: #20222b; border: 2px solid #3f4257; color: white;
-            padding: 4px 12px; font-size: 12px; font-weight: bold; border-radius: 4px;
-            text-decoration: none; cursor: pointer;
+            background: #1a1c26;
+            border: 1px solid #3f4257;
+            color: #fff;
+            padding: 5px 11px;
+            font-size: 12px;
+            font-weight: 700;
+            border-radius: 6px;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.2s;
         }
-        .exit-btn:hover { border-color: #03dac6; color: #03dac6; }
-        .title { font-size: 14px; font-weight: 900; color: #03dac6; }
+        .exit-btn:hover {
+            border-color: var(--pink);
+            color: var(--pink);
+        }
+
+        .title-box {
+            text-align: center;
+        }
+        .stage-sub {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 9px;
+            color: var(--cyan);
+            letter-spacing: 1.5px;
+            display: block;
+        }
+        .title {
+            font-size: 15px;
+            font-weight: 900;
+            color: #fff;
+            letter-spacing: 1px;
+        }
+
+        .hud-stats {
+            text-align: right;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
+            line-height: 1.35;
+        }
+        .hud-lv { color: var(--pink); font-weight: 900; }
+        .hud-score { color: var(--green); font-weight: 900; }
+
+        /* 化学反応ログバー */
+        .reaction-banner {
+            background: #0d0e13;
+            border-bottom: 1px solid #222430;
+            padding: 5px 12px;
+            min-height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 900;
+            color: var(--cyan);
+            letter-spacing: 0.5px;
+            flex-shrink: 0;
+        }
 
         /* プレイエリア全体 */
         .main-area {
-            flex: 1; display: flex; padding: 10px; gap: 10px; justify-content: center; align-items: center;
+            flex: 1;
+            display: flex;
+            padding: 10px;
+            gap: 10px;
+            justify-content: center;
+            align-items: center;
+            min-height: 0;
+            position: relative;
         }
 
-        /* 盤面 */
+        /* 盤面ラッパー */
+        .canvas-wrap {
+            position: relative;
+            border: 2px solid #2e303e;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.7);
+            background: #090a0d;
+            flex-shrink: 0;
+        }
+
         #tetris-canvas {
-            background: #000; border: 2px solid #2a2b36; border-radius: 4px;
+            display: block;
         }
 
         /* サイドパネル */
         .side-panel {
-            display: flex; flex-direction: column; gap: 8px; width: 155px; font-size: 11px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex: 1;
+            max-width: 175px;
+            height: 100%;
+            max-height: 404px;
+            justify-content: space-between;
         }
+
         .info-box {
-            background: #16171e; border: 1px solid #3f4257; padding: 8px; border-radius: 6px;
+            background: #0d0e13;
+            border: 1px solid #252734;
+            padding: 9px 10px;
+            border-radius: 8px;
         }
-        .info-box h4 { color: #03dac6; font-size: 11px; margin-bottom: 4px; }
-        .recipe-list { list-style: none; padding: 0; line-height: 1.4; }
-        .recipe-list li { font-size: 9px; color: #aaa; margin-bottom: 2px; }
+
+        .info-box h4 {
+            font-family: 'Orbitron', 'Noto Sans JP', sans-serif;
+            color: var(--cyan);
+            font-size: 10.5px;
+            margin-bottom: 5px;
+            letter-spacing: 1px;
+            border-bottom: 1px solid #1e202b;
+            padding-bottom: 3px;
+        }
+
+        .next-preview {
+            height: 46px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+
+        .preview-chip {
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            font-size: 13px;
+            color: #fff;
+            border: 2px solid #fff;
+        }
+
+        .recipe-list {
+            list-style: none;
+            padding: 0;
+            line-height: 1.45;
+        }
+        .recipe-list li {
+            font-size: 9.5px;
+            color: #cbd5e1;
+            margin-bottom: 4px;
+        }
+        .recipe-tag {
+            color: var(--gold);
+            font-weight: 900;
+        }
+
+        .poison-note {
+            background: rgba(179, 71, 255, 0.1);
+            border: 1px solid rgba(179, 71, 255, 0.35);
+            color: #d8b4fe;
+            font-size: 9px;
+            line-height: 1.4;
+            padding: 7px 8px;
+            border-radius: 8px;
+        }
+
+        .hi-score-box {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 10px;
+            color: var(--text-muted);
+            text-align: center;
+        }
+        .hi-score-box span { color: var(--gold); font-weight: 900; }
 
         /* 操作キーボード */
         .controls {
-            padding: 10px; background: #16171e; border-top: 2px solid #2a2b36;
-            display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%;
+            padding: 10px 12px 12px;
+            background: #0e0f14;
+            border-top: 2px solid #222430;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            width: 100%;
+            flex-shrink: 0;
         }
+
         .ctrl-btn {
-            background: #20222b; border: 1px solid #3f4257; color: white;
-            padding: 12px 6px; font-weight: bold; font-size: 14px; border-radius: 6px;
-            cursor: pointer; text-align: center;
+            background: linear-gradient(180deg, #21232e 0%, #16171f 100%);
+            border: 1px solid #353849;
+            border-bottom: 3px solid #0b0c10;
+            color: #ffffff;
+            padding: 12px 4px;
+            font-weight: 900;
+            font-size: 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            touch-action: manipulation;
+            transition: all 0.08s;
         }
-        .ctrl-btn:active { background: #03dac6; color: #111217; }
-        .ctrl-rotate { border-color: #ff007f; color: #ff007f; }
+        .ctrl-btn:active {
+            background: #14262b;
+            border-color: var(--cyan);
+            color: var(--cyan);
+            transform: translateY(2px);
+            border-bottom-width: 1px;
+        }
+        .ctrl-rotate {
+            border-color: rgba(255, 0, 127, 0.5);
+            color: var(--pink);
+        }
+        .ctrl-rotate:active {
+            background: #271322;
+            border-color: var(--pink);
+            color: #fff;
+        }
+
+        /* オーバーレイ（スタート／ゲームオーバー） */
+        .overlay-screen {
+            position: absolute;
+            inset: 0;
+            background: rgba(9, 10, 13, 0.94);
+            backdrop-filter: blur(5px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            text-align: center;
+            z-index: 20;
+        }
+
+        .overlay-title {
+            font-size: 22px;
+            font-weight: 900;
+            color: var(--cyan);
+            margin-bottom: 10px;
+            letter-spacing: 1.5px;
+            text-shadow: 0 0 12px var(--cyan-glow);
+        }
+
+        .overlay-desc {
+            font-size: 12.5px;
+            color: #cbd5e1;
+            line-height: 1.65;
+            margin-bottom: 20px;
+            max-width: 340px;
+        }
+
+        .final-score-disp {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 34px;
+            font-weight: 900;
+            color: var(--green);
+            text-shadow: 0 0 15px rgba(0, 255, 102, 0.4);
+            margin-bottom: 16px;
+        }
+
+        .start-btn {
+            background: var(--pink);
+            color: #fff;
+            border: none;
+            padding: 13px 34px;
+            font-size: 15px;
+            font-weight: 900;
+            border-radius: 8px;
+            cursor: pointer;
+            letter-spacing: 1px;
+            box-shadow: 0 4px 18px var(--pink-glow);
+            transition: transform 0.15s;
+        }
+        .start-btn:hover { transform: translateY(-2px); background: #e60072; }
     </style>
 </head>
 <body>
 
-    <div class="game-container">
+    <div class="game-container" id="game-container">
         <div class="top-nav">
-            <a href="index.html" class="exit-btn">🚪 もどる</a>
-            <div class="title">🧪 元素テトリス (β)</div>
-            <div style="font-size: 11px;">
-                <span style="color:#ff007f; font-weight:900;">LV.<span id="level">1</span></span> | 
-                SCORE: <span id="score">0</span>
+            <a href="index.html" class="exit-btn">◀ ポータル</a>
+            <div class="title-box">
+                <span class="stage-sub">STAGE 07：MOLECULAR PUZZLE</span>
+                <div class="title">🧪 元素テトリス</div>
+            </div>
+            <div class="hud-stats">
+                <div class="hud-lv">LV.<span id="level">1</span></div>
+                <div class="hud-score"><span id="score">0</span></div>
             </div>
         </div>
 
+        <div class="reaction-banner" id="reaction-log">分子を合成してブロックを消去せよ！</div>
+
         <div class="main-area">
-            <canvas id="tetris-canvas" width="200" height="400"></canvas>
+            <div class="canvas-wrap">
+                <canvas id="tetris-canvas" width="200" height="400"></canvas>
+            </div>
 
             <div class="side-panel">
                 <div class="info-box">
-                    <h4>NEXT BLOCK</h4>
-                    <div id="next-element" style="font-size: 20px; text-align: center; font-weight: bold; color: #ff007f;">H</div>
+                    <h4>NEXT ATOM</h4>
+                    <div class="next-preview" id="next-preview"></div>
                 </div>
 
                 <div class="info-box">
-                    <h4>🧪 特殊化学反応</h4>
+                    <h4>🧪 分子合成レシピ</h4>
                     <ul class="recipe-list">
-                        <li>・<b>Cの4方向にH</b> ➔ メタン広域爆発💣</li>
-                        <li>・<b>Nの3方向にH</b> ➔ アンモニア(毒ドロップ化☣️)</li>
-                        <li>・<b>Na-Cl</b> / <b>Na-OH</b> / <b>H-O-H</b></li>
-                        <li>・<b>H-Cl</b> / <b>O-C-O</b> / 各気体</li>
+                        <li><span class="recipe-tag">CH₄</span>：Cの上下左右にH ➔ <b>広域大爆発💣</b></li>
+                        <li><span class="recipe-tag">NH₃</span>：Nの周囲3つにH ➔ <b>毒ドロップ化☣️</b></li>
+                        <li><span class="recipe-tag">H₂O / CO₂</span>：H-O-H / O-C-O</li>
+                        <li><span class="recipe-tag">塩・酸・気体</span>：NaCl / NaOH / HCl / H₂ 等</li>
                     </ul>
                 </div>
 
-                <div class="info-box" style="color: #9c27b0; font-size: 8.5px;">
-                    ※毒ドロップは5ターンの間、毎ターン周囲を自動侵食・消去！
+                <div class="poison-note">
+                    ☣️ <b>毒ドロップ(NH₃)</b>：5ターンの間、毎ターン周囲の邪魔ブロックを自動侵食・消去！
                 </div>
+
+                <div class="hi-score-box">
+                    HIGH SCORE: <span id="hi-score">0</span>
+                </div>
+            </div>
+
+            <!-- スタート画面 -->
+            <div class="overlay-screen" id="start-overlay">
+                <div class="overlay-title">元素合成パズル</div>
+                <div class="overlay-desc">
+                    降ってくる原子を並べて<b>化学式（分子）</b>を完成させよう！<br>
+                    レベルが上がると巨大な「不純物ブロック(💀)」が降下する。<br>
+                    <b>メタン爆発</b>や<b>アンモニアの毒侵食</b>を活用して生き残れ！
+                </div>
+                <button class="start-btn" onclick="startGame()">実験スタート</button>
+            </div>
+
+            <!-- ゲームオーバー画面 -->
+            <div class="overlay-screen" id="gameover-overlay" style="display: none;">
+                <div class="overlay-title" style="color:var(--pink);">EXPERIMENT FAILED</div>
+                <div class="overlay-desc" id="gameover-summary">フラスコが原子で溢れてしまった！</div>
+                <div class="final-score-disp" id="final-score-val">0</div>
+                <button class="start-btn" onclick="startGame()">もう一度挑戦する</button>
             </div>
         </div>
 
         <div class="controls">
-            <button class="ctrl-btn" onclick="moveLeft()">◀</button>
+            <button class="ctrl-btn" onclick="moveLeft()">◀ 左</button>
             <button class="ctrl-btn ctrl-rotate" onclick="rotateBlock()">🔄 回転</button>
-            <button class="ctrl-btn" onclick="dropFast()">▼</button>
-            <button class="ctrl-btn" onclick="moveRight()">▶</button>
+            <button class="ctrl-btn" onclick="dropFast()">⏬ 落下</button>
+            <button class="ctrl-btn" onclick="moveRight()">右 ▶</button>
         </div>
     </div>
 
     <script>
-        window.addEventListener('DOMContentLoaded', () => {
-            const canvas = document.getElementById('tetris-canvas');
-            const ctx = canvas.getContext('2d');
+        const canvas = document.getElementById('tetris-canvas');
+        const ctx = canvas.getContext('2d');
 
-            const COLS = 10;
-            const ROWS = 20;
-            const BLOCK_SIZE = 20;
+        const COLS = 10;
+        const ROWS = 20;
+        const BLOCK_SIZE = 20;
 
-            const ELEM_H  = { symbol: 'H', color: '#ff007f', bg: '#3a001e' };
-            const ELEM_O  = { symbol: 'O', color: '#2196f3', bg: '#002548' };
-            const ELEM_C  = { symbol: 'C', color: '#9e9e9e', bg: '#2b2b2b' };
-            const ELEM_NA = { symbol: 'Na', color: '#ff9800', bg: '#3d2400' };
-            const ELEM_CL = { symbol: 'Cl', color: '#4caf50', bg: '#0b330e' };
-            const ELEM_N  = { symbol: 'N', color: '#9c27b0', bg: '#280033' };
-            const ELEM_TRASH = { symbol: '💀', color: '#ff0000', bg: '#1a0000', isTrash: true };
+        const ELEM_H     = { symbol: 'H',  color: '#ff007f', bg: '#3a001e' };
+        const ELEM_O     = { symbol: 'O',  color: '#00b0ff', bg: '#00284d' };
+        const ELEM_C     = { symbol: 'C',  color: '#b0bec5', bg: '#263238' };
+        const ELEM_NA    = { symbol: 'Na', color: '#ff9800', bg: '#3d2400' };
+        const ELEM_CL    = { symbol: 'Cl', color: '#00e676', bg: '#003318' };
+        const ELEM_N     = { symbol: 'N',  color: '#d500f9', bg: '#2c0036' };
+        const ELEM_TRASH = { symbol: '💀', color: '#ff3355', bg: '#24050a', isTrash: true };
 
-            const BLOCK_OH = [
-                { relX: 0, relY: 0, elem: ELEM_O },
-                { relX: 1, relY: 0, elem: ELEM_H }
-            ];
+        const BLOCK_OH = [
+            { relX: 0, relY: 0, elem: ELEM_O },
+            { relX: 1, relY: 0, elem: ELEM_H }
+        ];
 
-            let grid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
-            let score = 0;
-            let level = 1;
-            let current = null;
-            let nextData = null;
-            let isLocking = false;
-            let dropCounter = 0;
+        let grid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+        let score = 0;
+        let highScore = parseInt(localStorage.getItem('rika_tetris_hiscore') || '0', 10);
+        let level = 1;
+        let current = null;
+        let nextData = null;
+        let isLocking = false;
+        let isPlaying = false;
+        let dropCounter = 0;
+        let chainCount = 0;
+        let gameTimer = null;
 
-            function getRandomBlockData() {
-                let rand = Math.random();
-                if (rand < 0.35) return [{ relX: 0, relY: 0, elem: ELEM_H }];
-                else if (rand < 0.47) return [{ relX: 0, relY: 0, elem: ELEM_O }];
-                else if (rand < 0.57) return [{ relX: 0, relY: 0, elem: ELEM_C }];
-                else if (rand < 0.67) return [{ relX: 0, relY: 0, elem: ELEM_NA }];
-                else if (rand < 0.77) return [{ relX: 0, relY: 0, elem: ELEM_CL }];
-                else if (rand < 0.87) return [{ relX: 0, relY: 0, elem: ELEM_N }];
-                else return BLOCK_OH;
-            }
+        document.getElementById('hi-score').innerText = highScore;
 
-            function createTrashBlockData(lv) {
-                let blocks = [];
-                if (lv === 1) blocks.push({ relX: 0, relY: 0, elem: ELEM_TRASH });
-                else if (lv === 2) {
-                    blocks.push({ relX: 0, relY: 0, elem: ELEM_TRASH });
-                    blocks.push({ relX: 0, relY: 1, elem: ELEM_TRASH });
-                } else {
-                    let size = 2; 
-                    if (lv === 4) size = 4; 
-                    if (lv >= 5) size = 5;  
+        function setLog(text, color = '#03dac6') {
+            const el = document.getElementById('reaction-log');
+            el.innerText = text;
+            el.style.color = color;
+        }
 
-                    for (let y = 0; y < size; y++) {
-                        for (let x = 0; x < size; x++) {
-                            blocks.push({ relX: x, relY: y, elem: ELEM_TRASH });
-                        }
+        function triggerShake() {
+            const box = document.getElementById('game-container');
+            box.classList.remove('shake');
+            void box.offsetWidth;
+            box.classList.add('shake');
+        }
+
+        function getRandomBlockData() {
+            const rand = Math.random();
+            if (rand < 0.35) return [{ relX: 0, relY: 0, elem: ELEM_H }];
+            else if (rand < 0.47) return [{ relX: 0, relY: 0, elem: ELEM_O }];
+            else if (rand < 0.57) return [{ relX: 0, relY: 0, elem: ELEM_C }];
+            else if (rand < 0.67) return [{ relX: 0, relY: 0, elem: ELEM_NA }];
+            else if (rand < 0.77) return [{ relX: 0, relY: 0, elem: ELEM_CL }];
+            else if (rand < 0.87) return [{ relX: 0, relY: 0, elem: ELEM_N }];
+            else return BLOCK_OH;
+        }
+
+        function createTrashBlockData(lv) {
+            const blocks = [];
+            if (lv === 1) {
+                blocks.push({ relX: 0, relY: 0, elem: ELEM_TRASH });
+            } else if (lv === 2) {
+                blocks.push({ relX: 0, relY: 0, elem: ELEM_TRASH });
+                blocks.push({ relX: 0, relY: 1, elem: ELEM_TRASH });
+            } else {
+                const size = lv === 3 ? 2 : (lv === 4 ? 3 : 4);
+                for (let y = 0; y < size; y++) {
+                    for (let x = 0; x < size; x++) {
+                        blocks.push({ relX: x, relY: y, elem: ELEM_TRASH });
                     }
                 }
-                return blocks;
+            }
+            return blocks;
+        }
+
+        function updateNextPreview() {
+            const container = document.getElementById('next-preview');
+            container.innerHTML = '';
+            if (!nextData) return;
+
+            nextData.forEach(item => {
+                const chip = document.createElement('div');
+                chip.className = 'preview-chip';
+                chip.style.backgroundColor = item.elem.bg;
+                chip.style.borderColor = item.elem.color;
+                chip.style.boxShadow = `0 0 8px ${item.elem.color}66`;
+                chip.innerText = item.elem.symbol;
+                container.appendChild(chip);
+            });
+        }
+
+        window.startGame = function() {
+            grid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+            score = 0;
+            level = 1;
+            dropCounter = 0;
+            chainCount = 0;
+            isLocking = false;
+            isPlaying = true;
+            nextData = null;
+
+            document.getElementById('score').innerText = score;
+            document.getElementById('level').innerText = level;
+            document.getElementById('start-overlay').style.display = 'none';
+            document.getElementById('gameover-overlay').style.display = 'none';
+            setLog('分子を合成してブロックを消去せよ！', '#03dac6');
+
+            clearInterval(gameTimer);
+            spawnBlock();
+            draw();
+            gameTimer = setInterval(step, 780);
+        };
+
+        function spawnBlock() {
+            if (!isPlaying) return;
+            if (!nextData) nextData = getRandomBlockData();
+
+            dropCounter++;
+            let activeData = nextData;
+            
+            let trashInterval = 6;
+            if (level === 2) trashInterval = 8;
+            if (level === 3) trashInterval = 10;
+            if (level === 4) trashInterval = 12;
+            if (level >= 5) trashInterval = 14;
+
+            if (dropCounter % trashInterval === 0) {
+                activeData = createTrashBlockData(level);
+                setLog('⚠️ 警告：不純物ブロック(💀)が接近中！', '#ff3355');
             }
 
-            function spawnBlock() {
-                if (!nextData) nextData = getRandomBlockData();
+            current = {
+                blocks: activeData.map(b => ({ ...b })),
+                x: Math.floor(COLS / 2) - 1,
+                y: 0
+            };
 
-                dropCounter++;
-                let activeData = nextData;
-                
-                let trashInterval = 5;
-                if (level === 2) trashInterval = 7;
-                if (level === 3) trashInterval = 9;
-                if (level === 4) trashInterval = 12;
-                if (level >= 5) trashInterval = 15;
+            nextData = getRandomBlockData();
+            updateNextPreview();
 
-                if (dropCounter % trashInterval === 0) {
-                    activeData = createTrashBlockData(level);
-                }
+            if (!canMove(current.x, current.y, current.blocks)) {
+                handleGameOver();
+            }
+        }
 
-                current = {
-                    blocks: activeData.map(b => ({ ...b })),
-                    x: Math.floor(COLS / 2) - 1,
-                    y: 0
-                };
+        function handleGameOver() {
+            isPlaying = false;
+            clearInterval(gameTimer);
 
-                nextData = getRandomBlockData();
-
-                const nextEl = document.getElementById('next-element');
-                if (nextEl) {
-                    if (nextData.length === 2) {
-                        nextEl.innerText = "O-H";
-                        nextEl.style.color = "#e91e63";
-                    } else {
-                        nextEl.innerText = nextData[0].elem.symbol;
-                        nextEl.style.color = nextData[0].elem.color;
-                    }
-                }
-
-                if (!canMove(current.x, current.y, current.blocks)) {
-                    alert(`ゲームオーバー！ FINAL SCORE: ${score} (LV.${level})`);
-                    grid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
-                    score = 0;
-                    level = 1;
-                    dropCounter = 0;
-                    document.getElementById('score').innerText = score;
-                    document.getElementById('level').innerText = level;
-                }
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('rika_tetris_hiscore', highScore);
+                document.getElementById('hi-score').innerText = highScore;
             }
 
-            function drawBlock(x, y, elem) {
-                if (!elem) return;
+            document.getElementById('gameover-summary').innerHTML = `到達レベル：<b>LV.${level}</b><br>分子合成の実験記録が保存された！`;
+            document.getElementById('final-score-val').innerText = `${score} PT`;
+            document.getElementById('gameover-overlay').style.display = 'flex';
+        }
 
-                if (elem.isFlashing) {
-                    ctx.fillStyle = elem.isExplosion ? "#ff007f" : "#fff700";
-                    ctx.fillRect(x * BLOCK_SIZE + 1, y * BLOCK_SIZE + 1, BLOCK_SIZE - 2, BLOCK_SIZE - 2);
-                    ctx.strokeStyle = "#ffffff";
-                    ctx.lineWidth = 2;
-                    ctx.strokeRect(x * BLOCK_SIZE, y * BLOCK_SIZE, BLOCK_SIZE, BLOCK_SIZE);
-                    
-                    ctx.fillStyle = "#000000";
-                    ctx.font = "bold 11px sans-serif";
-                    ctx.textAlign = "center";
-                    ctx.textBaseline = "middle";
-                    ctx.fillText(elem.isExplosion ? "💥" : elem.symbol, x * BLOCK_SIZE + BLOCK_SIZE / 2, y * BLOCK_SIZE + BLOCK_SIZE / 2);
-                    return;
-                }
+        function getGhostY() {
+            if (!current) return 0;
+            let ghostY = current.y;
+            while (canMove(current.x, ghostY + 1, current.blocks)) {
+                ghostY++;
+            }
+            return ghostY;
+        }
 
-                ctx.fillStyle = elem.bg;
+        function drawGhostBlock(x, y, elem) {
+            ctx.strokeStyle = elem.color + '55';
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([3, 3]);
+            ctx.strokeRect(x * BLOCK_SIZE + 2, y * BLOCK_SIZE + 2, BLOCK_SIZE - 4, BLOCK_SIZE - 4);
+            ctx.setLineDash([]);
+        }
+
+        function drawBlock(x, y, elem) {
+            if (!elem) return;
+
+            if (elem.isFlashing) {
+                ctx.fillStyle = elem.isExplosion ? "#ff007f" : "#ffd700";
                 ctx.fillRect(x * BLOCK_SIZE + 1, y * BLOCK_SIZE + 1, BLOCK_SIZE - 2, BLOCK_SIZE - 2);
-                ctx.strokeStyle = elem.color;
+                ctx.strokeStyle = "#ffffff";
                 ctx.lineWidth = 2;
-                ctx.strokeRect(x * BLOCK_SIZE + 2, y * BLOCK_SIZE + 2, BLOCK_SIZE - 4, BLOCK_SIZE - 4);
-
-                ctx.fillStyle = "#ffffff";
-                ctx.font = elem.symbol.length > 1 ? "bold 9px sans-serif" : "bold 10px sans-serif";
+                ctx.strokeRect(x * BLOCK_SIZE, y * BLOCK_SIZE, BLOCK_SIZE, BLOCK_SIZE);
+                
+                ctx.fillStyle = "#000000";
+                ctx.font = "bold 11px sans-serif";
                 ctx.textAlign = "center";
                 ctx.textBaseline = "middle";
-                ctx.fillText(elem.symbol, x * BLOCK_SIZE + BLOCK_SIZE / 2, y * BLOCK_SIZE + BLOCK_SIZE / 2);
+                ctx.fillText(elem.isExplosion ? "💥" : elem.symbol, x * BLOCK_SIZE + BLOCK_SIZE / 2, y * BLOCK_SIZE + BLOCK_SIZE / 2);
+                return;
             }
 
-            function draw() {
-                ctx.fillStyle = '#0d0e12';
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = elem.bg;
+            ctx.fillRect(x * BLOCK_SIZE + 1, y * BLOCK_SIZE + 1, BLOCK_SIZE - 2, BLOCK_SIZE - 2);
+            ctx.strokeStyle = elem.color;
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x * BLOCK_SIZE + 2, y * BLOCK_SIZE + 2, BLOCK_SIZE - 4, BLOCK_SIZE - 4);
 
-                ctx.strokeStyle = '#1e2029';
-                ctx.lineWidth = 1;
-                for (let r = 0; r < ROWS; r++) {
-                    for (let c = 0; c < COLS; c++) {
-                        ctx.strokeRect(c * BLOCK_SIZE, r * BLOCK_SIZE, BLOCK_SIZE, BLOCK_SIZE);
-                    }
-                }
+            ctx.fillStyle = "#ffffff";
+            ctx.font = elem.symbol.length > 2 ? "bold 8px sans-serif" : (elem.symbol.length > 1 ? "bold 9px Orbitron, sans-serif" : "bold 11px Orbitron, sans-serif");
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(elem.symbol, x * BLOCK_SIZE + BLOCK_SIZE / 2, y * BLOCK_SIZE + BLOCK_SIZE / 2 + 0.5);
+        }
 
-                for (let r = 0; r < ROWS; r++) {
-                    for (let c = 0; c < COLS; c++) {
-                        if (grid[r][c] !== 0) {
-                            drawBlock(c, r, grid[r][c]);
-                        }
-                    }
-                }
+        function draw() {
+            ctx.fillStyle = '#090a0d';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-                if (current) {
-                    current.blocks.forEach(b => {
-                        drawBlock(current.x + b.relX, current.y + b.relY, b.elem);
-                    });
-                }
-            }
-
-            function canMove(nx, ny, blocks) {
-                return blocks.every(b => {
-                    let targetX = nx + b.relX;
-                    let targetY = ny + b.relY;
-                    if (targetX < 0 || targetX >= COLS || targetY >= ROWS) return false;
-                    if (targetY >= 0 && grid[targetY][targetX] !== 0) return false;
-                    return true;
-                });
-            }
-
-            window.moveLeft = function() {
-                if (!isLocking && current && canMove(current.x - 1, current.y, current.blocks)) {
-                    current.x--;
-                    draw();
-                }
-            };
-
-            window.moveRight = function() {
-                if (!isLocking && current && canMove(current.x + 1, current.y, current.blocks)) {
-                    current.x++;
-                    draw();
-                }
-            };
-
-            window.rotateBlock = function() {
-                if (isLocking || !current || current.blocks.length <= 1) return;
-                let rotatedBlocks = current.blocks.map(b => ({
-                    relX: -b.relY,
-                    relY: b.relX,
-                    elem: b.elem
-                }));
-
-                if (canMove(current.x, current.y, rotatedBlocks)) current.blocks = rotatedBlocks;
-                else if (canMove(current.x - 1, current.y, rotatedBlocks)) { current.x--; current.blocks = rotatedBlocks; }
-                else if (canMove(current.x + 1, current.y, rotatedBlocks)) { current.x++; current.blocks = rotatedBlocks; }
-                draw();
-            };
-
-            window.dropFast = function() {
-                if (isLocking || !current) return;
-                let dropInterval = setInterval(() => {
-                    if (canMove(current.x, current.y + 1, current.blocks)) {
-                        current.y++;
-                        draw();
-                    } else {
-                        clearInterval(dropInterval);
-                        step();
-                    }
-                }, 15);
-            };
-
-            function step() {
-                if (!current || isLocking) return;
-
-                if (canMove(current.x, current.y + 1, current.blocks)) {
-                    current.y++;
-                    draw();
-                } else {
-                    current.blocks.forEach(b => {
-                        let gy = current.y + b.relY;
-                        let gx = current.x + b.relX;
-                        if (gy >= 0 && gy < ROWS && gx >= 0 && gx < COLS) {
-                            grid[gy][gx] = { ...b.elem };
-                        }
-                    });
-                    current = null;
-
-                    triggerPoisonEffects();
-                    checkReactions();
-                }
-            }
-
-            function hasTrashInGrid() {
-                for (let r = 0; r < ROWS; r++) {
-                    for (let c = 0; c < COLS; c++) {
-                        if (grid[r][c] && grid[r][c].isTrash) return true;
-                    }
-                }
-                return false;
-            }
-
-            function isGridAllClear() {
-                for (let r = 0; r < ROWS; r++) {
-                    for (let c = 0; c < COLS; c++) {
-                        if (grid[r][c] !== 0) return false;
-                    }
-                }
-                return true;
-            }
-
-            // ☣️ 毒ドロップの毎ターン自動浸食ロジック
-            function triggerPoisonEffects() {
-                let poisonCoords = [];
-                for (let r = 0; r < ROWS; r++) {
-                    for (let c = 0; c < COLS; c++) {
-                        if (grid[r][c] && grid[r][c].isPoison) {
-                            poisonCoords.push({r, c});
-                        }
-                    }
-                }
-
-                poisonCoords.forEach(pos => {
-                    let r = pos.r; let c = pos.c;
-                    let pElem = grid[r][c];
-
-                    const neighbors = [{r: r-1, c}, {r: r+1, c}, {r, c: c-1}, {r, c: c+1}];
-                    neighbors.forEach(n => {
-                        if (n.r >= 0 && n.r < ROWS && n.c >= 0 && n.c < COLS) {
-                            if (grid[n.r][n.c] && !grid[n.r][n.c].isPoison) {
-                                grid[n.r][n.c] = 0;
-                            }
-                        }
-                    });
-
-                    pElem.poisonCount--;
-                    pElem.symbol = `☣️${pElem.poisonCount}`;
-                    if (pElem.poisonCount <= 0) {
-                        grid[r][c] = 0;
-                    }
-                });
-            }
-
-            // 🧪【完全修整版】化学反応判定
-            function checkReactions() {
-                let matchedSet = new Set();
-                let isMethaneExplosion = false;
-
-                // 💣 1. メタン (CH4) 判定
-                for (let r = 1; r < ROWS - 1; r++) {
-                    for (let c = 1; c < COLS - 1; c++) {
-                        if (grid[r][c] && grid[r][c].symbol === "C") {
-                            if (grid[r-1][c] && grid[r-1][c].symbol === "H" &&
-                                grid[r+1][c] && grid[r+1][c].symbol === "H" &&
-                                grid[r][c-1] && grid[r][c-1].symbol === "H" &&
-                                grid[r][c+1] && grid[r][c+1].symbol === "H") {
-                                
-                                isMethaneExplosion = true;
-                                for (let exY = r - 2; exY <= r + 2; exY++) {
-                                    for (let exX = c - 2; exX <= c + 2; exX++) {
-                                        if (exY >= 0 && exY < ROWS && exX >= 0 && exX < COLS && grid[exY][exX] !== 0) {
-                                            matchedSet.add(`${exY},${exX}`);
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // ☣️ 2. 【修整完了】アンモニア (NH3) 判定：Nの周りにHが3つ以上あるか
-                if (!isMethaneExplosion) {
-                    for (let r = 0; r < ROWS; r++) {
-                        for (let c = 0; c < COLS; c++) {
-                            if (grid[r][c] && grid[r][c].symbol === "N") {
-                                let hCoords = [];
-                                const dirs = [{r: r-1, c}, {r: r+1, c}, {r, c: c-1}, {r, c: c+1}];
-                                dirs.forEach(d => {
-                                    if (d.r >= 0 && d.r < ROWS && d.c >= 0 && d.c < COLS) {
-                                        if (grid[d.r][d.c] && grid[d.r][d.c].symbol === "H") {
-                                            hCoords.push(`${d.r},${d.c}`);
-                                        }
-                                    }
-                                });
-
-                                // 周囲にHが3個以上並んでいればアンモニア成立！
-                                if (hCoords.length >= 3) {
-                                    // 周囲のHを消去対象リストへ追加
-                                    hCoords.forEach(pos => matchedSet.add(pos));
-                                    
-                                    // 中心のNを「毒ドロップ（☣️5）」に変化させる
-                                    grid[r][c] = {
-                                        symbol: '☣️5',
-                                        color: '#9c27b0',
-                                        bg: '#4a148c',
-                                        isPoison: true,
-                                        poisonCount: 5
-                                    };
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // 3. 通常の分子スキャン
-                if (!isMethaneExplosion) {
-                    for (let r = 0; r < ROWS; r++) {
-                        for (let c = 0; c < COLS; c++) {
-                            if (c <= COLS - 3 && grid[r][c] && grid[r][c+1] && grid[r][c+2]) {
-                                let str = grid[r][c].symbol + grid[r][c+1].symbol + grid[r][c+2].symbol;
-                                if (str === "HOH" || str === "OCO" || str === "NaOH" || str === "HONa") {
-                                    matchedSet.add(`${r},${c}`); matchedSet.add(`${r},${c+1}`); matchedSet.add(`${r},${c+2}`);
-                                }
-                            }
-                            if (c <= COLS - 2 && grid[r][c] && grid[r][c+1]) {
-                                let str = grid[r][c].symbol + grid[r][c+1].symbol;
-                                if (str === "HH" || str === "OO" || str === "NN" || str === "ClCl" || str === "NaCl" || str === "ClNa" || str === "HCl" || str === "ClH") {
-                                    matchedSet.add(`${r},${c}`); matchedSet.add(`${r},${c+1}`);
-                                }
-                            }
-                        }
-                    }
-                    for (let c = 0; c < COLS; c++) {
-                        for (let r = 0; r < ROWS; r++) {
-                            if (r <= ROWS - 3 && grid[r][c] && grid[r+1][c] && grid[r+2][c]) {
-                                let str = grid[r][c].symbol + grid[r+1][c].symbol + grid[r+2][c].symbol;
-                                if (str === "HOH" || str === "OCO" || str === "NaOH" || str === "HONa") {
-                                    matchedSet.add(`${r},${c}`); matchedSet.add(`${r+1},${c}`); matchedSet.add(`${r+2},${c}`);
-                                }
-                            }
-                            if (r <= ROWS - 2 && grid[r][c] && grid[r+1][c]) {
-                                let str = grid[r][c].symbol + grid[r+1][c].symbol;
-                                if (str === "HH" || str === "OO" || str === "NN" || str === "ClCl" || str === "NaCl" || str === "ClNa" || str === "HCl" || str === "ClH") {
-                                    matchedSet.add(`${r},${c}`); matchedSet.add(`${r+1},${c}`);
-                                }
-                            }
-                        }
-                    }
-
-                    let additionalTrash = new Set();
-                    matchedSet.forEach(pos => {
-                        let [r, c] = pos.split(',').map(Number);
-                        const neighbors = [{r: r-1, c: c}, {r: r+1, c: c}, {r: r, c: c-1}, {r: r, c: c+1}];
-                        neighbors.forEach(n => {
-                            if (n.r >= 0 && n.r < ROWS && n.c >= 0 && n.c < COLS) {
-                                if (grid[n.r][n.c] && grid[n.r][n.c].isTrash) additionalTrash.add(`${n.r},${n.c}`);
-                            }
-                        });
-                    });
-                    additionalTrash.forEach(pos => matchedSet.add(pos));
-                }
-
-                // 🌟 消去処理実行
-                if (matchedSet.size > 0) {
-                    isLocking = true;
-
-                    matchedSet.forEach(pos => {
-                        let [r, c] = pos.split(',').map(Number);
-                        if (grid[r][c]) {
-                            grid[r][c].isFlashing = true;
-                            if (isMethaneExplosion) grid[r][c].isExplosion = true;
-                        }
-                    });
-                    draw();
-
-                    setTimeout(() => {
-                        matchedSet.forEach(pos => {
-                            let [r, c] = pos.split(',').map(Number);
-                            grid[r][c] = 0;
-                        });
-
-                        score += matchedSet.size * 100;
-
-                        if (isGridAllClear()) {
-                            score += 2000;
-                            alert("✨ ALL CLEAR!! 全消しボーナス +2000pt!!");
-                        }
-
-                        document.getElementById('score').innerText = score;
-
-                        applyGravityLoop();
-
-                        setTimeout(() => {
-                            if (!hasTrashInGrid()) {
-                                if (score >= 4500 && level < 5) level = 5;
-                                else if (score >= 3000 && level < 4) level = 4;
-                                else if (score >= 1800 && level < 3) level = 3;
-                                else if (score >= 800 && level < 2) level = 2;
-
-                                document.getElementById('level').innerText = level;
-                            }
-                        }, 200);
-
-                    }, 350);
-
-                } else {
-                    spawnBlock();
-                    draw();
-                }
-            }
-
-            function applyGravityLoop() {
-                let moved = false;
+            // 背景グリッド
+            ctx.strokeStyle = '#161822';
+            ctx.lineWidth = 1;
+            for (let r = 0; r < ROWS; r++) {
                 for (let c = 0; c < COLS; c++) {
-                    for (let r = ROWS - 2; r >= 0; r--) {
-                        if (grid[r][c] !== 0 && grid[r+1][c] === 0) {
-                            grid[r+1][c] = grid[r][c];
-                            grid[r][c] = 0;
-                            moved = true;
-                        }
-                    }
-                }
-
-                if (moved) {
-                    draw();
-                    setTimeout(applyGravityLoop, 80);
-                } else {
-                    draw();
-                    isLocking = false;
-                    checkReactionsAfterGravity();
+                    ctx.strokeRect(c * BLOCK_SIZE, r * BLOCK_SIZE, BLOCK_SIZE, BLOCK_SIZE);
                 }
             }
 
-            function checkReactionsAfterGravity() {
-                let matchedSet = new Set();
+            // 固定済みブロック
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    if (grid[r][c] !== 0) {
+                        drawBlock(c, r, grid[r][c]);
+                    }
+                }
+            }
+
+            // ゴーストブロック＆操作中ブロック
+            if (current && !isLocking) {
+                const ghostY = getGhostY();
+                current.blocks.forEach(b => {
+                    drawGhostBlock(current.x + b.relX, ghostY + b.relY, b.elem);
+                });
+                current.blocks.forEach(b => {
+                    drawBlock(current.x + b.relX, current.y + b.relY, b.elem);
+                });
+            }
+        }
+
+        function canMove(nx, ny, blocks) {
+            return blocks.every(b => {
+                const targetX = nx + b.relX;
+                const targetY = ny + b.relY;
+                if (targetX < 0 || targetX >= COLS || targetY >= ROWS) return false;
+                if (targetY >= 0 && grid[targetY][targetX] !== 0) return false;
+                return true;
+            });
+        }
+
+        window.moveLeft = function() {
+            if (isPlaying && !isLocking && current && canMove(current.x - 1, current.y, current.blocks)) {
+                current.x--;
+                draw();
+            }
+        };
+
+        window.moveRight = function() {
+            if (isPlaying && !isLocking && current && canMove(current.x + 1, current.y, current.blocks)) {
+                current.x++;
+                draw();
+            }
+        };
+
+        window.rotateBlock = function() {
+            if (!isPlaying || isLocking || !current || current.blocks.length <= 1) return;
+            const rotatedBlocks = current.blocks.map(b => ({
+                relX: -b.relY,
+                relY: b.relX,
+                elem: b.elem
+            }));
+
+            if (canMove(current.x, current.y, rotatedBlocks)) current.blocks = rotatedBlocks;
+            else if (canMove(current.x - 1, current.y, rotatedBlocks)) { current.x--; current.blocks = rotatedBlocks; }
+            else if (canMove(current.x + 1, current.y, rotatedBlocks)) { current.x++; current.blocks = rotatedBlocks; }
+            draw();
+        };
+
+        window.dropFast = function() {
+            if (!isPlaying || isLocking || !current) return;
+            while (canMove(current.x, current.y + 1, current.blocks)) {
+                current.y++;
+            }
+            draw();
+            step();
+        };
+
+        function step() {
+            if (!isPlaying || !current || isLocking) return;
+
+            if (canMove(current.x, current.y + 1, current.blocks)) {
+                current.y++;
+                draw();
+            } else {
+                current.blocks.forEach(b => {
+                    const gy = current.y + b.relY;
+                    const gx = current.x + b.relX;
+                    if (gy >= 0 && gy < ROWS && gx >= 0 && gx < COLS) {
+                        grid[gy][gx] = { ...b.elem };
+                    }
+                });
+                current = null;
+                chainCount = 0;
+
+                triggerPoisonEffects();
+                checkReactions();
+            }
+        }
+
+        function hasTrashInGrid() {
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    if (grid[r][c] && grid[r][c].isTrash) return true;
+                }
+            }
+            return false;
+        }
+
+        function isGridAllClear() {
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    if (grid[r][c] !== 0) return false;
+                }
+            }
+            return true;
+        }
+
+        // ☣️ 毒ドロップの毎ターン自動浸食ロジック
+        function triggerPoisonEffects() {
+            const poisonCoords = [];
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    if (grid[r][c] && grid[r][c].isPoison) {
+                        poisonCoords.push({ r, c });
+                    }
+                }
+            }
+
+            let corrodedCount = 0;
+            poisonCoords.forEach(pos => {
+                const { r, c } = pos;
+                const pElem = grid[r][c];
+                if (!pElem) return;
+
+                const neighbors = [{ r: r - 1, c }, { r: r + 1, c }, { r, c: c - 1 }, { r, c: c + 1 }];
+                neighbors.forEach(n => {
+                    if (n.r >= 0 && n.r < ROWS && n.c >= 0 && n.c < COLS) {
+                        if (grid[n.r][n.c] && !grid[n.r][n.c].isPoison) {
+                            grid[n.r][n.c] = 0;
+                            corrodedCount++;
+                        }
+                    }
+                });
+
+                pElem.poisonCount--;
+                pElem.symbol = `☣️${pElem.poisonCount}`;
+                if (pElem.poisonCount <= 0) {
+                    grid[r][c] = 0;
+                }
+            });
+
+            if (corrodedCount > 0) {
+                score += corrodedCount * 50;
+                document.getElementById('score').innerText = score;
+                setLog(`☣️ アンモニアの毒が周囲 ${corrodedCount} ブロックを侵食消去！`, '#d500f9');
+            }
+        }
+
+        // 🧪 化学反応判定
+        function checkReactions() {
+            const matchedSet = new Set();
+            const formedMolecules = new Set();
+            let isMethaneExplosion = false;
+
+            // 💣 1. メタン (CH4) 判定
+            for (let r = 1; r < ROWS - 1; r++) {
+                for (let c = 1; c < COLS - 1; c++) {
+                    if (grid[r][c] && grid[r][c].symbol === "C") {
+                        if (grid[r-1][c] && grid[r-1][c].symbol === "H" &&
+                            grid[r+1][c] && grid[r+1][c].symbol === "H" &&
+                            grid[r][c-1] && grid[r][c-1].symbol === "H" &&
+                            grid[r][c+1] && grid[r][c+1].symbol === "H") {
+                            
+                            isMethaneExplosion = true;
+                            formedMolecules.add("💣 メタン(CH₄)大爆発");
+                            for (let exY = r - 2; exY <= r + 2; exY++) {
+                                for (let exX = c - 2; exX <= c + 2; exX++) {
+                                    if (exY >= 0 && exY < ROWS && exX >= 0 && exX < COLS && grid[exY][exX] !== 0) {
+                                        matchedSet.add(`${exY},${exX}`);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ☣️ 2. アンモニア (NH3) 判定
+            if (!isMethaneExplosion) {
                 for (let r = 0; r < ROWS; r++) {
                     for (let c = 0; c < COLS; c++) {
+                        if (grid[r][c] && grid[r][c].symbol === "N") {
+                            const hCoords = [];
+                            const dirs = [{ r: r - 1, c }, { r: r + 1, c }, { r, c: c - 1 }, { r, c: c + 1 }];
+                            dirs.forEach(d => {
+                                if (d.r >= 0 && d.r < ROWS && d.c >= 0 && d.c < COLS) {
+                                    if (grid[d.r][d.c] && grid[d.r][d.c].symbol === "H") {
+                                        hCoords.push(`${d.r},${d.c}`);
+                                    }
+                                }
+                            });
+
+                            if (hCoords.length >= 3) {
+                                formedMolecules.add("☣️ アンモニア(NH₃)毒化");
+                                hCoords.forEach(pos => matchedSet.add(pos));
+                                grid[r][c] = {
+                                    symbol: '☣️5',
+                                    color: '#d500f9',
+                                    bg: '#380047',
+                                    isPoison: true,
+                                    poisonCount: 5
+                                };
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 3. 通常の分子スキャン（横＆縦）
+            const moleculeNames = {
+                "HOH": "水(H₂O)", "OCO": "二酸化炭素(CO₂)", "NaOH": "水酸化ナトリウム(NaOH)", "HONa": "水酸化ナトリウム(NaOH)",
+                "HH": "水素(H₂)", "OO": "酸素(O₂)", "NN": "窒素(N₂)", "ClCl": "塩素(Cl₂)",
+                "NaCl": "塩化ナトリウム(NaCl)", "ClNa": "塩化ナトリウム(NaCl)", "HCl": "塩化水素(HCl)", "ClH": "塩化水素(HCl)"
+            };
+
+            if (!isMethaneExplosion) {
+                for (let r = 0; r < ROWS; r++) {
+                    for (let c = 0; c < COLS; c++) {
+                        if (c <= COLS - 3 && grid[r][c] && grid[r][c+1] && grid[r][c+2]) {
+                            const str = grid[r][c].symbol + grid[r][c+1].symbol + grid[r][c+2].symbol;
+                            if (moleculeNames[str]) {
+                                formedMolecules.add(moleculeNames[str]);
+                                matchedSet.add(`${r},${c}`); matchedSet.add(`${r},${c+1}`); matchedSet.add(`${r},${c+2}`);
+                            }
+                        }
                         if (c <= COLS - 2 && grid[r][c] && grid[r][c+1]) {
-                            let str = grid[r][c].symbol + grid[r][c+1].symbol;
-                            if (str === "HH" || str === "OO" || str === "NN" || str === "ClCl" || str === "NaCl" || str === "ClNa" || str === "HCl" || str === "ClH") {
+                            const str = grid[r][c].symbol + grid[r][c+1].symbol;
+                            if (moleculeNames[str]) {
+                                formedMolecules.add(moleculeNames[str]);
                                 matchedSet.add(`${r},${c}`); matchedSet.add(`${r},${c+1}`);
                             }
                         }
                     }
                 }
-                if (matchedSet.size > 0) {
-                    checkReactions();
-                } else {
-                    spawnBlock();
-                    draw();
+                for (let c = 0; c < COLS; c++) {
+                    for (let r = 0; r < ROWS; r++) {
+                        if (r <= ROWS - 3 && grid[r][c] && grid[r+1][c] && grid[r+2][c]) {
+                            const str = grid[r][c].symbol + grid[r+1][c].symbol + grid[r+2][c].symbol;
+                            if (moleculeNames[str]) {
+                                formedMolecules.add(moleculeNames[str]);
+                                matchedSet.add(`${r},${c}`); matchedSet.add(`${r+1},${c}`); matchedSet.add(`${r+2},${c}`);
+                            }
+                        }
+                        if (r <= ROWS - 2 && grid[r][c] && grid[r+1][c]) {
+                            const str = grid[r][c].symbol + grid[r+1][c].symbol;
+                            if (moleculeNames[str]) {
+                                formedMolecules.add(moleculeNames[str]);
+                                matchedSet.add(`${r},${c}`); matchedSet.add(`${r+1},${c}`);
+                            }
+                        }
+                    }
+                }
+
+                // 隣接する不純物(💀)を巻き込んで浄化
+                const additionalTrash = new Set();
+                matchedSet.forEach(pos => {
+                    const [r, c] = pos.split(',').map(Number);
+                    const neighbors = [{ r: r - 1, c }, { r: r + 1, c }, { r, c: c - 1 }, { r, c: c + 1 }];
+                    neighbors.forEach(n => {
+                        if (n.r >= 0 && n.r < ROWS && n.c >= 0 && n.c < COLS) {
+                            if (grid[n.r][n.c] && grid[n.r][n.c].isTrash) {
+                                additionalTrash.add(`${n.r},${n.c}`);
+                            }
+                        }
+                    });
+                });
+                additionalTrash.forEach(pos => matchedSet.add(pos));
+            }
+
+            // 🌟 消去処理実行
+            if (matchedSet.size > 0) {
+                isLocking = true;
+                chainCount++;
+
+                if (isMethaneExplosion || chainCount >= 2) {
+                    triggerShake();
+                }
+
+                const chainPrefix = chainCount >= 2 ? `🔥 ${chainCount}連鎖！ ` : '✨ ';
+                setLog(`${chainPrefix}${Array.from(formedMolecules).join(' & ')} 合成！`, isMethaneExplosion ? '#ff007f' : '#00ff66');
+
+                matchedSet.forEach(pos => {
+                    const [r, c] = pos.split(',').map(Number);
+                    if (grid[r][c]) {
+                        grid[r][c].isFlashing = true;
+                        if (isMethaneExplosion) grid[r][c].isExplosion = true;
+                    }
+                });
+                draw();
+
+                setTimeout(() => {
+                    matchedSet.forEach(pos => {
+                        const [r, c] = pos.split(',').map(Number);
+                        grid[r][c] = 0;
+                    });
+
+                    score += matchedSet.size * 100 * chainCount;
+
+                    if (isGridAllClear()) {
+                        score += 2000;
+                        setLog('👑 ALL CLEAR!! 完全浄化ボーナス +2000pt!!', '#ffd700');
+                    }
+
+                    document.getElementById('score').innerText = score;
+                    applyGravityLoop();
+
+                    setTimeout(() => {
+                        if (!hasTrashInGrid()) {
+                            if (score >= 4500 && level < 5) level = 5;
+                            else if (score >= 3000 && level < 4) level = 4;
+                            else if (score >= 1800 && level < 3) level = 3;
+                            else if (score >= 800 && level < 2) level = 2;
+
+                            document.getElementById('level').innerText = level;
+                        }
+                    }, 180);
+
+                }, 320);
+
+            } else {
+                spawnBlock();
+                draw();
+            }
+        }
+
+        function applyGravityLoop() {
+            let moved = false;
+            for (let c = 0; c < COLS; c++) {
+                for (let r = ROWS - 2; r >= 0; r--) {
+                    if (grid[r][c] !== 0 && grid[r+1][c] === 0) {
+                        grid[r+1][c] = grid[r][c];
+                        grid[r][c] = 0;
+                        moved = true;
+                    }
                 }
             }
 
-            // キーボード操作
-            window.addEventListener('keydown', (e) => {
-                if (e.key === 'ArrowLeft' || e.key === 'a') moveLeft();
-                if (e.key === 'ArrowRight' || e.key === 'd') moveRight();
-                if (e.key === 'ArrowDown' || e.key === 's') dropFast();
-                if (e.key === 'ArrowUp' || e.key === 'w' || e.key === ' ') rotateBlock();
-            });
+            if (moved) {
+                draw();
+                setTimeout(applyGravityLoop, 70);
+            } else {
+                draw();
+                isLocking = false;
+                // 重力落下後も全分子反応を再スキャン（3原子分子の連鎖にも対応）
+                checkReactions();
+            }
+        }
 
-            // スタート
-            spawnBlock();
-            draw();
-            setInterval(step, 800);
+        // キーボード操作
+        window.addEventListener('keydown', (e) => {
+            if (!isPlaying) return;
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') moveLeft();
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') moveRight();
+            if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') dropFast();
+            if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === ' ') {
+                e.preventDefault();
+                rotateBlock();
+            }
         });
+
+        draw();
     </script>
 </body>
 </html>
